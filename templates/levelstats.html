@@ -1,6 +1,18 @@
 <div class="level-stats {{zm.model.persistentData.zoomButtons ? 'zoom' : ''}}" ng-if="zm.model.stats && zm.showStats">
   <p>Highest level cleared: {{zm.model.persistentData.allTimeHighestLevel || 0}} · Automatic shop and prestige ranks: {{zm.model.persistentData.automaticUpgradeRanks || 0}}</p>
   <p ng-if="zm.model.shepherd">Soul Shepherd · {{zm.model.shepherd.souls}} / 5 souls. Five kills empower its next volley. Realm seals add targets, up to five.</p>
+  <section ng-if="zm.model.riteCapacity">
+    <h4>Death rites · {{zm.model.riteSouls}} / {{zm.model.riteCapacity}} souls</h4>
+    <p>Each kill grants one soul for this battle. Spend 20 to raise five zombies or restore up to half maximum health to each wounded zombie.</p>
+    <button ng-click="zm.model.castDeathRite('raise')" ng-disabled="zm.model.riteSouls < 20">Grave Call</button>
+    <button ng-click="zm.model.castDeathRite('mend')" ng-disabled="zm.model.riteSouls < 20">Bone Mending</button>
+    <label ng-if="zm.model.progressionLevel >= 2000">Automatic rite
+      <select ng-model="zm.model.persistentData.autoDeathRite" ng-change="zm.model.saveData()">
+        <option value="">Manual</option><option value="raise">Grave Call</option><option value="mend">Bone Mending</option>
+      </select>
+    </label>
+    <label ng-if="zm.model.riteCapacity === 40"><input type="checkbox" ng-model="zm.model.persistentData.reserveDeathRite" ng-change="zm.model.saveData()"> Keep 20 souls for manual use</label>
+  </section>
   <table>
     <tr>
       <td></td>

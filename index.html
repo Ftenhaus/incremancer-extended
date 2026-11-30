@@ -41,6 +41,7 @@
     <div class="stats {{zm.model.persistentData.zoomButtons ? 'zoom' : ''}}">
       <label>Level: {{zm.model.level}}</label>
       <button ng-click="zm.showStats = !zm.showStats" class="{{zm.showStats ? 'active' : ''}}">Stats</button>
+      <button ng-if="zm.model.riteCapacity" ng-click="zm.showStats = !zm.showStats" title="Open death rites and combat stats">Rites {{zm.model.riteSouls || 0}}/{{zm.model.riteCapacity}}</button>
       <label>Humans: {{zm.model.getHumanCount()}}</label>
       <label>Zombies: {{zm.model.zombieCount}}</label>
       <label ng-if="zm.model.constructions.monsterFactory">Creatures: {{zm.model.creatureCount}} / {{zm.model.creatureLimit}}</label>

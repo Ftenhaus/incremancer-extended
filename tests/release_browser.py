@@ -136,6 +136,27 @@ try:
           m.updateShepherd(0.01);
           return targets[0].flags.dead && !targets[1].flags.dead && !targets[2].flags.dead;
         }""")
+        assert page.evaluate("""()=>{const m=game().model,d=m.persistentData;
+          d.allTimeHighestLevel=0;
+          for(const [frontier,capacity] of [[1749,0],[1750,20],[2000,20],[2249,20],[2250,40]]){
+            d.levelUnlocked=frontier;if(m.riteCapacity!==capacity)return false;
+          }
+          m.startLevel(2250);return m.riteSouls===0;
+        }""")
+        page.wait_for_function("game().model.humans.aliveHumans.length>=20")
+        assert page.evaluate("""()=>{const z=game(),m=z.model;
+          for(const u of m.humans.aliveHumans.filter(u=>!u.flags.dead).slice(0,20))m.humans.damageHuman(u,u.health);
+          z.skeletonMenu.isShown=false;z.closeSidePanels();z.showStats=true;angular.element(document.body).scope().$apply();
+          return m.riteSouls===20;
+        }""")
+        assert page.get_by_role("button", name="Grave Call", exact=True).evaluate("""b=>{
+          const m=game().model,n=m.zombies.zombies.length;b.click();
+          return m.riteSouls===0 && m.zombies.zombies.length===n+5;
+        }""")
+        page.get_by_label("Automatic rite").select_option("mend")
+        page.get_by_label("Keep 20 souls for manual use").check(timeout=5000)
+        page.reload(wait_until="networkidle")
+        assert page.evaluate("game().model.persistentData.autoDeathRite==='mend' && game().model.persistentData.reserveDeathRite")
         assert not errors, errors
         browser.close()
         print("Passed fresh start, Dark Realm victory, Soul Archive, file export/import and reload.")

@@ -40,7 +40,7 @@ const REALM_RULES = [
 function progressionLevel(data) {
   return Math.max(data.levelUnlocked || 1, (data.allTimeHighestLevel || 0) + 1);
 }
-const FORK_VERSION = "v1.3.0";
+const FORK_VERSION = "v1.4.0";
 const FORK_VERSION_DATE = "2026-11-30";
 console.log("[Incremancer Extended] " + FORK_VERSION + " (" + FORK_VERSION_DATE + ")");
 var Incremancer;
@@ -1461,7 +1461,7 @@ var Incremancer;
       if (this.level !== 5 || this.currentState !== this.states.levelCompleted) {
         this._trophyOfferTimerSet = false;
       }
-      this.spells.updateSpells(e), e *= this.gameSpeed, this.hidden && U(e, this.app), this.partFactory.update(e), this.autoRemoveCollectorsHarpies(), this.addEnergy(this.getEnergyRate() * e), this.currentState == this.states.playingLevel && (this.addBones(this.bonesRate * e), this.addBrains(this.brainsRate * e), this.upgrades.updateRunicSyphon(this.runicSyphon), this.lastSave + 3e4 < t && (this.saveData(), this.lastSave = t), this.lastPlayFabSave + 12e5 < t && this.saveToPlayFab(), this.getHumanCount() <= 0 && (this.endLevelTimer < 0 ? (this.isBossStage(this.level) && this.trophies.doesLevelHaveTrophy(this.level) && this.trophies.trophyAquired(this.level), this.prestigePointsEarned = this.prestigePointsForLevel(this.level), this.currentState = this.states.levelCompleted, this.levelResourcesAdded = !1, this.calculateEndLevelBones(), this.calculateEndLevelZombieCages(), this.persistentData.levelsCompleted.includes(this.level) || (this.addPrestigePoints(this.prestigePointsForLevel(this.level)), this.persistentData.levelsCompleted.push(this.level)), this.persistentData.levelUnlocked = this.level + 1, (!this.persistentData.allTimeHighestLevel || this.level > this.persistentData.allTimeHighestLevel) && (this.persistentData.allTimeHighestLevel = this.level, window.kongregate && window.kongregate.stats.submit("level", this.persistentData.allTimeHighestLevel)), this.finishDarkRealm()) : this.endLevelTimer -= e), this.upgrades.updateConstruction(e), this.upgrades.updateAutoUpgrades(), this.creatureFactory.update(e), this.updateNetLauncher(e), this.updateShepherd(e)), this.currentState == this.states.levelCompleted && (this.startTimer -= e);
+      this.spells.updateSpells(e), e *= this.gameSpeed, this.hidden && U(e, this.app), this.partFactory.update(e), this.autoRemoveCollectorsHarpies(), this.addEnergy(this.getEnergyRate() * e), this.currentState == this.states.playingLevel && (this.addBones(this.bonesRate * e), this.addBrains(this.brainsRate * e), this.upgrades.updateRunicSyphon(this.runicSyphon), this.lastSave + 3e4 < t && (this.saveData(), this.lastSave = t), this.lastPlayFabSave + 12e5 < t && this.saveToPlayFab(), this.getHumanCount() <= 0 && (this.endLevelTimer < 0 ? (this.isBossStage(this.level) && this.trophies.doesLevelHaveTrophy(this.level) && this.trophies.trophyAquired(this.level), this.prestigePointsEarned = this.prestigePointsForLevel(this.level), this.currentState = this.states.levelCompleted, this.levelResourcesAdded = !1, this.calculateEndLevelBones(), this.calculateEndLevelZombieCages(), this.persistentData.levelsCompleted.includes(this.level) || (this.addPrestigePoints(this.prestigePointsForLevel(this.level)), this.persistentData.levelsCompleted.push(this.level)), this.persistentData.levelUnlocked = this.level + 1, (!this.persistentData.allTimeHighestLevel || this.level > this.persistentData.allTimeHighestLevel) && (this.persistentData.allTimeHighestLevel = this.level, window.kongregate && window.kongregate.stats.submit("level", this.persistentData.allTimeHighestLevel)), this.finishDarkRealm()) : this.endLevelTimer -= e), this.upgrades.updateConstruction(e), this.upgrades.updateAutoUpgrades(), this.creatureFactory.update(e), this.updateNetLauncher(e), this.updateShepherd(e), this.updateDeathRite()), this.currentState == this.states.levelCompleted && (this.startTimer -= e);
       this.currentState == this.states.levelCompleted && this.startTimer < 0 && !(this.isMilestoneStage(this.level) && !this._milestoneHandled) && this.persistentData.autoStart && !this.bossRushMode && !this.trophyHuntMode && this.startLevel(this.level);
       this.currentState == this.states.levelCompleted && this.startTimer < 0 && !(this.isMilestoneStage(this.level) && !this._milestoneHandled) && this.bossRushMode && this.startLevel(Math.ceil((this.level + 1) / 50) * 50),
       this.currentState == this.states.levelCompleted && this.startTimer < 0 && !(this.isMilestoneStage(this.level) && !this._milestoneHandled) && this.trophyHuntMode && this.startLevel(this.level + 5 - this.level % 5),
@@ -1510,6 +1510,33 @@ var Incremancer;
         const e = this.getEnergyRate();
         this.persistentData.harpies > 0 && (this.persistentData.harpies -= Math.ceil(Math.abs(e)), this.persistentData.harpies < 0 && (this.persistentData.harpies = 0)), this.getEnergyRate() < 0 && this.persistentData.spiders > 0 && this.persistentData.spiders--, this.getEnergyRate() < 0 && this.persistentData.boneCollectors > 0 && this.persistentData.boneCollectors--
       }
+    }
+    get riteCapacity() {
+      if (this.progressionLevel >= 2250) return 40;
+      return this.progressionLevel >= 1750 ? 20 : 0;
+    }
+    castDeathRite(rite) {
+      if (!this.riteCapacity || this.riteSouls < 20 || this.currentState !== this.states.playingLevel) return false;
+      if (rite === "mend") {
+        const wounded = this.zombies.zombies.filter(unit => !unit.flags.dead && unit.health < unit.maxHealth);
+        if (!wounded.length) return false;
+        for (const unit of wounded) unit.health = Math.min(unit.maxHealth, unit.health + unit.maxHealth / 2);
+      } else if (rite === "raise") {
+        const {x, y} = this.graveyard.sprite;
+        for (let i = 0; i < 5; i++) {
+          const angle = i * 2 * Math.PI / 5;
+          this.zombies.createZombie(x + 16 * Math.cos(angle), y + 16 * Math.sin(angle), false);
+        }
+      } else return false;
+      this.riteSouls -= 20;
+      this.sendMessage(rite === "raise" ? "Grave Call raised five zombies." : "Bone Mending healed your wounded zombies.", "chat-upgrade");
+      return true;
+    }
+    updateDeathRite() {
+      const data = this.persistentData;
+      if (!data.autoDeathRite || this.riteSouls < 20 || this.progressionLevel < 2000) return;
+      if (this.riteCapacity === 40 && data.reserveDeathRite && this.riteSouls < 40) return;
+      this.castDeathRite(data.autoDeathRite);
     }
     resetShepherd() {
       const old = this.shepherd;
@@ -1689,6 +1716,7 @@ var Incremancer;
     setupLevel() {
       if (this.persistentData.realmTrial !== this.level) delete this.persistentData.realmTrial;
       this.endLevelTimer = this.endLevelDelay, N(), this.particles.initialize(), this.humans.populate(), this.zombies.populate(), this.graveyard.initialize(), setTimeout(Z, 10), this.upgrades.applyUpgrades(), this.upgrades.updateRuneEffects(), this.partFactory.applyGenerators(), this.creatures.populate(), this.skeleton.populate(), function(){const spells = new SpellSystem; spells.spells.forEach(s => { if (s.active) { s.end(); spells.applySpellBuffEnd(s, this); s.start(); spells.applySpellBuffStart(s, this); } })}.call(this), this.addStartLevelResources(), this.populateStats(), SpiderCollector.instance && (SpiderCollector.instance.spiderTotalBones = 0, SpiderCollector.instance.spiderTotalParts = 0), this.chatLog.forEach(function(m) { m.count = 1 })
+      this.riteSouls = 0;
       this.resetShepherd();
     }
     populateStats() {
@@ -3302,7 +3330,7 @@ var Incremancer;
       return this.minSecondsTostand + Math.random() * (this.maxSecondsToStand - this.minSecondsTostand)
     }
     damageHuman(e, t) {
-      this.gameModel.addBlood(Math.round(t / 3)), e.health -= t, e.timer.scan = 0, e.flags.tank ? this.fragments.newPart(e.x, e.y - 18, 8086798) : (this.blood.newSplatter(e.x, e.y), e.speedMod = Math.max(Math.min(1, e.health / e.maxHealth), .25)), e.health <= 0 && !e.flags.dead && (this.bones.newBones(e.x, e.y), PartsPiles.instance && PartsPiles.instance.newPartsDrop(e.x, e.y, e.maxHealth), e.flags.dead = !0, this.gameModel.shepherd && (this.gameModel.shepherd.souls = Math.min(5, this.gameModel.shepherd.souls + 1)), this.gameModel.addBrains(1), this.skeleton.addXp(this.gameModel.level), this.skeleton.testForLoot(), e.flags.tank ? (this.blasts.newDroneBlast(e.x, e.y - 5), this.fragments.newFragmentExplosion(e.x, e.y - 5, 8086798), e.visible = !1) : e.textures = e.deadTexture, e.flags.vip && (this.vipText.visible = !1, this.trophies.trophyAquired(this.gameModel.level), setTimeout((() => {
+      this.gameModel.addBlood(Math.round(t / 3)), e.health -= t, e.timer.scan = 0, e.flags.tank ? this.fragments.newPart(e.x, e.y - 18, 8086798) : (this.blood.newSplatter(e.x, e.y), e.speedMod = Math.max(Math.min(1, e.health / e.maxHealth), .25)), e.health <= 0 && !e.flags.dead && (this.bones.newBones(e.x, e.y), PartsPiles.instance && PartsPiles.instance.newPartsDrop(e.x, e.y, e.maxHealth), e.flags.dead = !0, this.gameModel.riteCapacity && (this.gameModel.riteSouls = Math.min(this.gameModel.riteCapacity, this.gameModel.riteSouls + 1)), this.gameModel.shepherd && (this.gameModel.shepherd.souls = Math.min(5, this.gameModel.shepherd.souls + 1)), this.gameModel.addBrains(1), this.skeleton.addXp(this.gameModel.level), this.skeleton.testForLoot(), e.flags.tank ? (this.blasts.newDroneBlast(e.x, e.y - 5), this.fragments.newFragmentExplosion(e.x, e.y - 5, 8086798), e.visible = !1) : e.textures = e.deadTexture, e.flags.vip && (this.vipText.visible = !1, this.trophies.trophyAquired(this.gameModel.level), setTimeout((() => {
         this.vipEscaping = !1
       }), 2e3), this.gameModel.trophyHuntMode && setTimeout((() => {
         this.gameModel.startLevel(this.gameModel.level + 5 - this.gameModel.level % 5)

@@ -217,3 +217,22 @@ test('Lost Scholar converts only incoming brain overflow including fractions', (
   add.call(m, 2);
   assert.equal(bones, 0.3);
 });
+
+test('death rites preserve a manual reserve and skip healing a healthy horde', () => {
+  const m = {currentState:'combat',states:{playingLevel:'combat'}, progressionLevel:2250,
+    riteCapacity:40,riteSouls:40,persistentData:{autoDeathRite:'mend',reserveDeathRite:true},
+    zombies:{zombies:[{flags:{},health:100,maxHealth:100}]},sendMessage() {},
+    castDeathRite:extract('castDeathRite(rite) {','rite')};
+  const auto = extract('updateDeathRite() {','');
+  auto.call(m);
+  assert.equal(m.riteSouls,40);
+  const zombie=m.zombies.zombies[0];
+  zombie.health=10;
+  auto.call(m);
+  assert.equal(zombie.health,60);
+  auto.call(m);
+  assert.equal(m.riteSouls,20);
+  assert.ok(m.castDeathRite('mend'));
+  assert.equal(zombie.health,100);
+  assert.equal(m.riteSouls,0);
+});

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 — Death rites
+
+- At frontier 1750, open Rites to spend 20 battle souls on Grave Call or Bone Mending. Unused souls clear on level setup.
+- Frontier 2000 unlocks automatic casting. At 2250 the pool doubles, with an optional manual reserve. Preferences survive reload and prestige.
+
 ## 1.3.0 — Soul Archive abilities
 
 - First Spark raises a free twin every third energy-paid zombie summon. Lost Scholar turns overflow brains into bones at a 10-to-1 ratio before bone bonuses.
