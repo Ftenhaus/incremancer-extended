@@ -1,43 +1,60 @@
 # Changelog
 
+## 1.2.1 — In-game release history
+
+- Open Options → Changelog to read the Extended release history while playing. Earlier unified fork notes are available separately in Options.
+
 ## 1.2.0 — Soul Shepherd
+
 - A spectral companion joins at frontier 1250. It gathers souls from kills and fires homing volleys that scale with zombie damage, enemy health and realm seals. See Stats during combat for its current charge.
 
 ## 1.1.0 — campaign pacing
+
 - Necropolis buildings open at frontiers 150 and 200. Factory evolution requires frontier 200 and creature level 10.
 - Dark Realms at 500, 900 and 1250 have distinct combat rules. The combined trial starts at 2500 and grants a permanent capacity bonus on first clear.
 - Earned seals, buildings, memories and active legacy trials carry forward.
 
-## 1.0.0
+## 1.0.0 — Save files and release testing
+
 - Verified the fresh start, accelerated frontier combat, seal reward, archive selection, equipment comparison, golem spawn and shop automation controls in Chromium.
 - Save exports include their own timestamp. File imports persist immediately and survive reload. An export from develop commit a51b853 retained prestige points and Skeleton Champion progression.
 
-
 ## 0.9.0 — Soul Archive
+
 - Realm seals unlock three persistent memories. Attune one from Level Select for an energy, storage or combat bonus.
 
 ## 0.8.0 — Dark Realms
-- Challenge the current frontier from Level Select starting at level 50. Each clear awards one permanent seal and 25 spendable prestige points.
+
+- Challenge the current frontier from Level Select starting at level 50 in this version. Version 1.1.0 moved the first trial to level 500. Each clear awards one permanent seal and 25 spendable prestige points.
+
 ## 0.7.0 — factory unit evolution
+
 - Level 10 Earth and Water golems gain Guardian health. Air and Fire golems gain Ravager damage. Factory previews include the evolved stats.
 
 ## 0.6.0 — Necropolis
+
 - Build an Ossuary or Spirit Well with prestige points. Both buildings persist through prestige and ascension.
 
 ## 0.5.0 — Skeleton Champion progression and equipment
+
 - Equipment tooltips show equipped slot comparisons and salvage XP including the champion XP rate. Bulk salvage protects equipped and high-rarity gear. Equipment grants XP while the champion is down.
 - Exact XP thresholds grant levels. Large awards can grant up to 100 levels per update, with remaining XP carried forward.
+
 ## 0.4.0 — shop automation and progression statistics
+
 - Pause and resume automatic shop and prestige purchases from Options after unlocking automation. Stats shows the highest cleared level and counts automatic ranks purchased since this update.
 
 ## 0.3.0 — economy development build
+
 - Discounted generator and upgrade ranks with a positive base price cost at least one unit.
 - Added a reproducible prestige and ascension production simulation.
 
 ## 0.2.0 — numeric limits
+
 - Corrected rounded bulk prices, high-rank prestige production, brain prestige selection and late enemy health transitions.
 
 ## 0.1.0 — technical foundation (development baseline)
+
 - Central balance settings, isolated local saves, upstream cloud login disabled.
 - Regression tests and CI, Extended branding.
 - Browser smoke tests and save round-trip validation outstanding; no public deployment approved.

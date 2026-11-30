@@ -1451,3 +1451,13 @@ div.level-select > label {
   margin-left: 8px;
   font-size: 0.8em;
 }
+.release-history summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+.release-history section {
+  padding: .5em 0;
+}
+.release-history section h4 {
+  float: none;
+}

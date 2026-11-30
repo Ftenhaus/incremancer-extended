@@ -62,6 +62,14 @@ try:
         page.reload(wait_until="networkidle")
         assert page.evaluate("""()=>{const m=game().model;return [m.persistentData.soulMemory,m.persistentData.realmSeals,m.energyMax-m.baseStats.energyMax,localStorage.getItem('ZombieData')]}""") == ["spark", 1, 5, "legacy sentinel"]
         page.evaluate("""()=>{const z=game();z.sidePanels.options=true;z.model.autoUpgrades=true;angular.element(document.body).scope().$apply()}""")
+        history = page.locator("details").filter(has=page.get_by_text("Changelog ·", exact=False)).first
+        history.locator("summary").click()
+        releases = history.locator("section h4")
+        page.wait_for_function("document.querySelector('extended-release-notes section h4')")
+        expected = [line[3:] for line in (root / "CHANGELOG.md").read_text().splitlines() if line.startswith("## ")]
+        assert releases.all_text_contents() == expected
+        assert history.get_by_text("1.2.0 — Soul Shepherd", exact=True).is_visible()
+        history.locator("summary").click()
         for label in ["Pause purchases", "Resume purchases"]:
             page.get_by_role("button", name=label).evaluate("button=>button.click()")
         page.evaluate("""()=>{const z=game(), sk=z.model.skeleton;sk.persistent.skeletons=1;sk.persistent.xpRate=2;

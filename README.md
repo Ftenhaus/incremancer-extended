@@ -1,48 +1,61 @@
 # Incremancer Extended
 
-v1.1.0 spreads the Necropolis, factory golem evolution, Dark Realms and the Soul Archive across early, mid and late game. [Play on GitHub Pages](https://ftenhaus.github.io/incremancer-extended/).
+Raise zombies, collect resources from fallen enemies and decide when to prestige for a stronger run. Extended builds on the unified Incremancer fork with permanent buildings, evolving golems and optional combat trials that stretch into the late game.
 
-Run `node --test tests/balance.test.mjs` for regressions and `node tools/simulate-economy.mjs` for the balance simulation. With Python Playwright and Chromium installed, run `python3 tests/release_browser.py` for the isolated browser playtest.
+**[Play in your browser](https://ftenhaus.github.io/incremancer-extended/)** · [Release history](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
-Idle Necromancer Game — a unified fork combining features from CirusDane's and FrAmed46's mods.
+## Your first run
 
-## Fork History
+Choose **Start Level**, then click or tap the town to summon a zombie. Summoning uses energy, which regenerates over time. Spend your first blood and brains in the **Shop**. Clearing a town unlocks the next level. Prestige later converts earned points into spendable points and starts a new run.
 
-**Chalice12** (original) -> **CirusDane** (community features) -> **This fork** (merged with FrAmed46's balance tweaks)
+Open **Stats** to see your highest cleared level and automatic purchases. **Options → Changelog** lists the changes in each Extended version.
 
-## Features
+## What unlocks when?
 
-### From CirusDane's Fork
-- Chaos gear tier with unique random stats
-- Gear sets (save/swap equipment loadouts)
-- Spell icons on items
-- Item filters (by type, rarity, spell effect)
-- Shift-click to destroy items
-- Auto max harpies
-- Prestige rank bonus (super-scaling beyond rank 60)
+Your frontier is the highest level available in the current run. The Necropolis and factory evolution also recognize the highest frontier you reached in previous runs. Dark Realm trials take place at your current frontier and unlock in order.
 
-### From FrAmed46's Fork
-- Ring and armband equipment slots
-- Softer skeleton leveling curve (800 * L^1.9 instead of 1000 * L^2)
-- +25% base loot drop chance with tiered level-scaling bonuses
-- Improved rarity upgrade rates (rare 25%, legendary 12.5%, divine 12.5%)
-- Better equipment destruction XP formula
-- Reduced prestige upgrade cost scaling (1.225x instead of 1.25x)
-- Lower talent point costs (base 95, 1.17x scaling)
-- Master of Death max rank increased to 8
-- 33% bigger fence
-- Shiny talent: 4% loot improvement per level
-- Higher enemy health scaling at levels 999+
+| Frontier | What to look for |
+| --- | --- |
+| 150 | Build the **Ossuary** in the Prestige menu for 50 points to gain 2 base zombie health. |
+| 200 | Build the **Spirit Well** for 100 points to gain 1 base energy per second. Factory golems can evolve at creature level 10. Earth and Water gain 50% health. Air and Fire gain 50% damage. |
+| 500 | Enter the first **Dark Realm** from Level Select with half base zombie damage. A clear earns a seal and 25 spendable prestige points. Attune **First Spark** in the Soul Archive for 5 extra energy capacity. |
+| 900 | The second trial doubles base zombie summoning cost. Its seal unlocks **Lost Scholar** for 50 extra base brain storage. |
+| 1,250 | The **Soul Shepherd** joins your horde. Five kills charge its next volley, and seals increase its target count. The third trial halves base zombie health and unlocks **Last Hunter** for 1 extra base zombie damage. |
+| 2,500+ | Deep Realms combine the health and summoning penalties. The first clear grants 10 permanent energy capacity. Subsequent thresholds rise by 250 levels. |
 
-## Save Compatibility
+Necropolis buildings survive prestige and ascension. You can switch freely between unlocked archive memories, with one active at a time.
 
-This fork can import saves from all three fork lineages:
-- **CirusDane** saves: XP is recalculated to match the new formula. All features preserved.
-- **FrAmed46** saves: Formulas match. Gear sets and chaos items initialized as empty.
-- **Chalice12** (original) saves: XP recalculated, modern features initialized.
+## Saves and offline production
+
+The game saves to local browser storage. To back up a run or move it to another browser, open **Options → Manage Save → Download Save File**. Choose **Import Save** on the destination. Import replaces that browser’s current progress, so export it first if you want to keep it.
+
+Extended uses separate storage keys. File import includes migration logic for Chalice12, CirusDane and FrAmed46 saves. Keep your original export for use with its original fork. Once built, the parts factory can credit production when you return after an absence.
+
+## Run locally
+
+Clone the development branch and start a static server:
+
+```sh
+git clone --branch develop --single-branch https://github.com/Ftenhaus/incremancer-extended.git
+cd incremancer-extended
+python3 -m http.server 8000
+```
+
+Open `http://localhost:8000`. The shipped bundle runs directly in the browser.
+
+## Development checks
+
+| Command | Coverage |
+| --- | --- |
+| `node --test tests/balance.test.mjs` | Balance formulas, upgrade costs, progression gates and rewards |
+| `node tools/simulate-economy.mjs` | Prestige income at different budgets and ascension levels |
+| `python3 tests/release_browser.py` | Chromium playtest with prepared saves, combat, file import/export and reload |
+
+The browser test requires Python Playwright and Chromium. CI uses Node.js 22 for the regression suite. Balance assumptions and formulas are recorded in the [balance audit](docs/balance-audit.md).
 
 ## Credits
 
-- **Chalice12** — Original Incremancer
-- **CirusDane** — Danemancer mod (chaos gear, gear sets, spell icons, QoL)
-- **FrAmed46** — Balance tweaks fork (ring/armband, XP curve, loot rates)
+- **Chalice12** created the original Incremancer.
+- **CirusDane** contributed Danemancer features including chaos gear, gear sets, inventory filters and spell icons.
+- **FrAmed46** contributed ring and armband slots, the champion XP curve, loot changes and other balance adjustments.
+- **smuenkel** brought the community features and balance changes together in the unified fork on which Extended is based.

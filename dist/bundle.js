@@ -40,8 +40,8 @@ const REALM_RULES = [
 function progressionLevel(data) {
   return Math.max(data.levelUnlocked || 1, (data.allTimeHighestLevel || 0) + 1);
 }
-const FORK_VERSION = "v1.2.0";
-const FORK_VERSION_DATE = "2026-11-26";
+const FORK_VERSION = "v1.2.1";
+const FORK_VERSION_DATE = "2026-11-30";
 console.log("[Incremancer Extended] " + FORK_VERSION + " (" + FORK_VERSION_DATE + ")");
 var Incremancer;
 (() => {
@@ -7592,6 +7592,27 @@ var Incremancer;
     }, s.ready((function() {
       e.updatePromise = t(u, 200), h.angularModel = c, kt()
     }))
+  }]).directive("extendedReleaseNotes", ["$http", function($http) {
+    return {
+      restrict: "E",
+      scope: {},
+      template: '<p ng-if="loading">Loading release notes…</p>' +
+        '<p ng-if="failed">Release notes could not be loaded. <a href="./CHANGELOG.md" target="_blank" rel="noopener">Open changelog</a></p>' +
+        '<section ng-repeat="release in releases"><h4>{{release.title}}</h4>' +
+        '<ul><li ng-repeat="note in release.notes">{{note}}</li></ul></section>',
+      link: function(scope) {
+        scope.loading = true;
+        $http.get("./CHANGELOG.md?v=" + FORK_VERSION, {cache: true}).then(function(response) {
+          const releases = [];
+          for (const line of response.data.split(/\r?\n/)) {
+            if (line.startsWith("## ")) releases.push({title: line.slice(3), notes: []});
+            if (line.startsWith("- ") && releases.length) releases[releases.length - 1].notes.push(line.slice(2));
+          }
+          scope.releases = releases;
+          scope.failed = !releases.length;
+        }, function() { scope.failed = true; }).finally(function() { scope.loading = false; });
+      }
+    };
   }]).directive("levelSelect", (function() {
     return {
       templateUrl: "./templates/levelselect.html?v=" + FORK_VERSION
