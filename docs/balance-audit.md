@@ -61,3 +61,7 @@ Browser fixtures compare effective base stats at each frontier against its ordin
 ## Soul Shepherd
 
 Reaching frontier 1250 permanently unlocks one spectral companion. It fires every four game seconds using twice current zombie damage. Five deaths empower the next volley with an extra 8% of each target's maximum health. The volley seeks two targets plus one per realm seal, capped at five. Charge belongs to the current battle. Damage cannot exceed remaining health when passed to the shared reward handler.
+
+## Soul Archive abilities
+
+First Spark grants one extra zombie per three paid summons (including paid graveyard summons) and remembers partial progress across saves and attunement changes. Lost Scholar credits fractional base bones for new brain overflow at 10:1 before the ordinary bone multiplier. Last Hunter checks the 20% execution threshold on impact, before projectile damage, and requires an empowered volley. All three retain their earlier base bonuses. These starting values have mechanical regression coverage. Long-run farming rates remain to be measured.

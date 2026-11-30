@@ -18,9 +18,9 @@ Your frontier is the highest level available in the current run. The Necropolis 
 | --- | --- |
 | 150 | Build the **Ossuary** in the Prestige menu for 50 points to gain 2 base zombie health. |
 | 200 | Build the **Spirit Well** for 100 points to gain 1 base energy per second. Factory golems can evolve at creature level 10. Earth and Water gain 50% health. Air and Fire gain 50% damage. |
-| 500 | Enter the first **Dark Realm** from Level Select with half base zombie damage. A clear earns a seal and 25 spendable prestige points. Attune **First Spark** in the Soul Archive for 5 extra energy capacity. |
-| 900 | The second trial doubles base zombie summoning cost. Its seal unlocks **Lost Scholar** for 50 extra base brain storage. |
-| 1,250 | The **Soul Shepherd** joins your horde. Five kills charge its next volley, and seals increase its target count. The third trial halves base zombie health and unlocks **Last Hunter** for 1 extra base zombie damage. |
+| 500 | Enter the first **Dark Realm** from Level Select with half base zombie damage. A clear earns a seal and 25 spendable prestige points. Attune **First Spark** in the Soul Archive for 5 extra energy capacity and a free twin on every third energy-paid zombie summon. |
+| 900 | The second trial doubles base zombie summoning cost. Its seal unlocks **Lost Scholar** for 50 extra base brain storage and bones from overflow brains. |
+| 1,250 | The **Soul Shepherd** joins your horde. Five kills charge its next volley, and seals increase its target count. The third trial halves base zombie health and unlocks **Last Hunter** for 1 extra base zombie damage and executions on weakened enemies hit by empowered Shepherd bolts. |
 | 2,500+ | Deep Realms combine the health and summoning penalties. The first clear grants 10 permanent energy capacity. Subsequent thresholds rise by 250 levels. |
 
 Necropolis buildings survive prestige and ascension. You can switch freely between unlocked archive memories, with one active at a time.

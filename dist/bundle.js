@@ -29,9 +29,9 @@ const NECROPOLIS_BUILDINGS = Object.freeze([
   {id: "spiritWell", name: "Spirit Well", level: 200, cost: 100, effect: "+1 base energy per second"}
 ]);
 const SOUL_MEMORIES = Object.freeze([
-  {id: "spark", name: "First Spark", seals: 1, bonus: "+5 energy capacity"},
-  {id: "scholar", name: "Lost Scholar", seals: 2, bonus: "+50 base brain storage"},
-  {id: "hunter", name: "Last Hunter", seals: 3, bonus: "+1 base zombie damage"}
+  {id: "spark", name: "First Spark", seals: 1, bonus: "+5 energy capacity. Every third energy-paid summon raises a free twin."},
+  {id: "scholar", name: "Lost Scholar", seals: 2, bonus: "+50 base brain storage. Every 10 overflow brains yield 1 bone before bone bonuses."},
+  {id: "hunter", name: "Last Hunter", seals: 3, bonus: "+1 base zombie damage. Empowered Shepherd bolts reap enemies at or below 20% health on impact."}
 ]);
 const REALM_RULES = [
   "Half base zombie damage", "Double base zombie summoning cost",
@@ -40,7 +40,7 @@ const REALM_RULES = [
 function progressionLevel(data) {
   return Math.max(data.levelUnlocked || 1, (data.allTimeHighestLevel || 0) + 1);
 }
-const FORK_VERSION = "v1.2.1";
+const FORK_VERSION = "v1.3.0";
 const FORK_VERSION_DATE = "2026-11-30";
 console.log("[Incremancer Extended] " + FORK_VERSION + " (" + FORK_VERSION_DATE + ")");
 var Incremancer;
@@ -1300,6 +1300,7 @@ var Incremancer;
       const data = this.persistentData;
       const rule = data.realmTrial === this.level ? (data.realmRule || 0) : -1;
       const memory = SOUL_MEMORIES.find(entry => entry.id === data.soulMemory && data.realmSeals >= entry.seals)?.id;
+      this.activeSoulMemory = memory;
       this.energyRate = this.baseStats.energyRate + (this.persistentData.necropolis?.spiritWell ? 1 : 0),
         this.brainsRate = this.baseStats.brainsRate,
         this.bonesRate = this.baseStats.bonesRate,
@@ -1394,6 +1395,12 @@ var Incremancer;
       isNaN(this.persistentData.blood) && (this.persistentData.blood = 0), isNaN(e) || (this.persistentData.blood += e * this.bloodPCMod, this.persistentData.blood > this.bloodMax && (this.persistentData.blood = this.bloodMax, this.constructions.runesmith && this.runicSyphon.percentage > 0 && (this.runicSyphon.blood += e * this.bloodPCMod)), this.runicSyphon.percentage > 0 && (this.runicSyphon.blood += e * this.bloodPCMod * this.runicSyphon.percentage))
     }
     addBrains(e) {
+      if (this.activeSoulMemory === "scholar" && e > 0) {
+        const incoming = e * this.brainsPCMod;
+        const room = Math.max(0, this.brainsMax - this.persistentData.brains);
+        const overflow = Math.max(0, incoming - room);
+        if (Number.isFinite(overflow) && overflow > 0) this.addBones(overflow / 10);
+      }
       isNaN(this.persistentData.brains) && (this.persistentData.brains = 0), isNaN(e) || (this.persistentData.brains += e * this.brainsPCMod, this.persistentData.brains > this.brainsMax && (this.persistentData.brains = this.brainsMax, this.constructions.runesmith && this.runicSyphon.percentage > 0 && (this.runicSyphon.brains += e * this.brainsPCMod)), this.runicSyphon.percentage > 0 && (this.runicSyphon.brains += e * this.brainsPCMod * this.runicSyphon.percentage))
     }
     addBones(e) {
@@ -1546,7 +1553,8 @@ var Incremancer;
         const distance = Math.hypot(dx, dy);
         const step = 300 * dt;
         if (distance <= step) {
-          const damage = this.zombieDamage * 2 + (shot.empowered ? target.maxHealth * 0.08 : 0);
+          const reap = this.activeSoulMemory === "hunter" && shot.empowered && target.health <= target.maxHealth * 0.2;
+          const damage = reap ? target.health : this.zombieDamage * 2 + (shot.empowered ? target.maxHealth * 0.08 : 0);
           this.humans.damageHuman(target, Math.min(target.health, damage));
           return false;
         }
@@ -3966,7 +3974,15 @@ var Incremancer;
       a.timer.attack = 0, a.xSpeed = 0, a.ySpeed = 0, a.speedMultiplier = 1, a.timer.scan = 0, a.timer.burnTick = this.burnTickTimer, a.timer.smoke = this.smokeTimer, a.play(), a.zombieId = this.currId++, this.zombies.push(a), g.addChild(a), this.smoke.newZombieSpawnCloud(e, t - 2)
     }
     spawnZombie(e, t) {
-      this.model.energy < this.model.zombieCost || (this.model.energy -= this.model.zombieCost, this.createZombie(e, t, !1))
+      const model = this.model;
+      if (model.energy < model.zombieCost) return;
+      model.energy -= model.zombieCost;
+      this.createZombie(e, t, false);
+      if (model.activeSoulMemory === "spark" && model.zombieCost > 0) {
+        const data = model.persistentData;
+        data.sparkSummons = ((data.sparkSummons || 0) + 1) % 3;
+        if (data.sparkSummons === 0) this.createZombie(e + 8, t, false);
+      }
     }
     spawnAllZombies(e, t) {
       const s = Math.min(Math.floor(this.model.energy / this.model.zombieCost), 100);

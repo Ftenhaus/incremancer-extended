@@ -123,6 +123,19 @@ try:
           m.updateShepherd(10);
           return shots.every((s,i)=>s.target.health<hp[i]);
         }""")
+        assert page.evaluate("""()=>{const m=game().model, pet=m.shepherd;
+          m.attuneMemory('hunter');
+          const targets=m.humans.aliveHumans.filter(u=>u.visible && !u.flags.dead).slice(0,3);
+          if(targets.length!==3)return false;
+          for(const [i,target] of targets.entries()){
+            target.maxHealth=Math.max(target.maxHealth,m.zombieDamage*100);
+            target.health=target.maxHealth*(i===1?0.21:0.20);
+          }
+          pet.cooldown=4;
+          pet.shots=targets.map((target,i)=>({target,x:target.x,y:target.y,empowered:i!==2}));
+          m.updateShepherd(0.01);
+          return targets[0].flags.dead && !targets[1].flags.dead && !targets[2].flags.dead;
+        }""")
         assert not errors, errors
         browser.close()
         print("Passed fresh start, Dark Realm victory, Soul Archive, file export/import and reload.")

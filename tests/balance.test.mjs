@@ -187,3 +187,33 @@ test('building and golem gates use the highest reached frontier across resets', 
   assert.ok(data.necropolis.spiritWell);
   assert.equal(stats.call(factory, unit, 10).health, 15);
 });
+
+test('First Spark counts successful paid summons and preserves partial progress', () => {
+  const summon = extract('spawnZombie(e, t) {', 'e,t');
+  const model = {energy: 20, zombieCost: 5, activeSoulMemory: 'spark', persistentData: {}};
+  let spawned = 0;
+  const zombies = {model, createZombie() { spawned++; }};
+  summon.call(zombies, 0, 0);
+  model.activeSoulMemory = 'scholar';
+  summon.call(zombies, 0, 0);
+  model.activeSoulMemory = 'spark';
+  for (let i = 0; i < 3; i++) summon.call(zombies, 0, 0);
+  assert.equal(spawned, 5);
+  assert.equal(model.energy, 0);
+  assert.equal(model.persistentData.sparkSummons, 0);
+});
+
+test('Lost Scholar converts only incoming brain overflow including fractions', () => {
+  const add = extract('addBrains(e) {', 'e');
+  let bones = 0;
+  const m = {activeSoulMemory:'scholar', brainsMax:100, brainsPCMod:2, constructions:{},
+    runicSyphon:{percentage:0}, persistentData:{brains:95}, addBones(amount) { bones += amount; }};
+  add.call(m, 2);
+  assert.equal(bones, 0);
+  add.call(m, 2);
+  assert.equal(bones, 0.3);
+  assert.equal(m.persistentData.brains, 100);
+  m.activeSoulMemory = 'spark';
+  add.call(m, 2);
+  assert.equal(bones, 0.3);
+});

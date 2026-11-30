@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 — Soul Archive abilities
+
+- First Spark raises a free twin every third energy-paid zombie summon. Lost Scholar turns overflow brains into bones at a 10-to-1 ratio before bone bonuses.
+- Last Hunter lets empowered Soul Shepherd bolts finish targets at or below 20% health on impact. Existing memories retain their passive bonuses and gain their ability when attuned.
+
 ## 1.2.1 — In-game release history
 
 - Open Options → Changelog to read the Extended release history while playing. Earlier unified fork notes are available separately in Options.
