@@ -157,6 +157,26 @@ try:
         page.get_by_label("Keep 20 souls for manual use").check(timeout=5000)
         page.reload(wait_until="networkidle")
         assert page.evaluate("game().model.persistentData.autoDeathRite==='mend' && game().model.persistentData.reserveDeathRite")
+        assert page.evaluate("""()=>{const m=game().model,u=m.upgrades,d=m.persistentData;
+          d.allTimeHighestLevel=0;d.constructions=[];d.currentConstruction=false;m.autoconstruction=false;
+          for(const [id,gate,prereq] of [[306,350,219],[307,1250,209],[308,1750,307]]){
+            const row=u.constructionUpgrades.find(r=>r.id===id);
+            d.levelUnlocked=gate-1;if(u.constructionAvailable(row))return false;
+            d.levelUnlocked=gate;
+            if(id!==308){
+              if(u.constructionAvailable(row))return false;
+              const r=u.constructionUpgrades.find(r=>r.id===prereq);
+              d.constructions.push({id:r.id,rank:1,type:r.type,effect:r.effect});
+            }
+            d.parts=1e8;d.bones=1e8;u.applyUpgrades();const before=m.partsPCMod;
+            u.startConstruction(row);
+            if(d.currentConstruction.id!==id)return false;
+            for(let tick=0;tick<5;tick++)u.updateConstruction(2);
+            if(!u.constructionComplete(row)||u.constructionAvailable(row))return false;
+            if(id===306 && Math.abs(m.partsPCMod/before-1.25)>1e-9)return false;
+          }
+          m.startLevel(1750);return m.riteSouls===5 && m.constructions.spiritBelfry===1;
+        }""")
         assert not errors, errors
         browser.close()
         print("Passed fresh start, Dark Realm victory, Soul Archive, file export/import and reload.")

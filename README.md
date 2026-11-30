@@ -18,10 +18,11 @@ Your frontier is the highest level available in the current run. The Necropolis 
 | --- | --- |
 | 150 | Build the **Ossuary** in the Prestige menu for 50 points to gain 2 base zombie health. |
 | 200 | Build the **Spirit Well** for 100 points to gain 1 base energy per second. Factory golems can evolve at creature level 10. Earth and Water gain 50% health. Air and Fire gain 50% damage. |
+| 350 | Add a **Marrow Mill** to the Part Factory for 25% more parts. |
 | 500 | Enter the first **Dark Realm** from Level Select with half base zombie damage. A clear earns a seal and 25 spendable prestige points. Attune **First Spark** in the Soul Archive for 5 extra energy capacity and a free twin on every third energy-paid zombie summon. |
 | 900 | The second trial doubles base zombie summoning cost. Its seal unlocks **Lost Scholar** for 50 extra base brain storage and bones from overflow brains. |
-| 1,250 | The **Soul Shepherd** joins your horde. Five kills charge its next volley, and seals increase its target count. The third trial halves base zombie health and unlocks **Last Hunter** for 1 extra base zombie damage and executions on weakened enemies hit by empowered Shepherd bolts. |
-| 1,750 | Death rites turn 20 kills into five zombies or healing for the wounded horde. Open **Rites** during battle. |
+| 1,250 | The **Soul Shepherd** joins your horde. A **Spirit Belfry** built after the Spell Tower shortens recovery after its empowered volley. Five kills charge its next volley, and seals increase its target count. The third trial halves base zombie health and unlocks **Last Hunter** for 1 extra base zombie damage and executions on weakened enemies hit by empowered Shepherd bolts. |
+| 1,750 | Death rites turn 20 kills into five zombies or healing for the wounded horde. Open **Rites** during battle. Add a **Funerary Urn** after the belfry to begin with five souls. |
 | 2,000 | Choose a rite to cast automatically when ready. |
 | 2,250 | Bank a second charge and optionally reserve the first for manual use. |
 | 2,500+ | Deep Realms combine the health and summoning penalties. The first clear grants 10 permanent energy capacity. Subsequent thresholds rise by 250 levels. |

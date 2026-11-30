@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0 — Unholy Construction
+
+- Build the Marrow Mill after the Part Factory at frontier 350 for a 25% parts multiplier. At 1250 the Spell Tower unlocks the Spirit Belfry, which shortens recovery after empowered Shepherd volleys.
+- At frontier 1750 add a Funerary Urn to the belfry to start each battle with five ritual souls. All three use the normal construction slot and are rebuilt after prestige or ascension.
+
 ## 1.4.0 — Death rites
 
 - At frontier 1750, open Rites to spend 20 battle souls on Grave Call or Bone Mending. Unused souls clear on level setup.

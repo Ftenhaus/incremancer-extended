@@ -40,7 +40,7 @@ const REALM_RULES = [
 function progressionLevel(data) {
   return Math.max(data.levelUnlocked || 1, (data.allTimeHighestLevel || 0) + 1);
 }
-const FORK_VERSION = "v1.4.0";
+const FORK_VERSION = "v1.5.0";
 const FORK_VERSION_DATE = "2026-11-30";
 console.log("[Incremancer Extended] " + FORK_VERSION + " (" + FORK_VERSION_DATE + ")");
 var Incremancer;
@@ -1569,7 +1569,10 @@ var Incremancer;
         const limit = empowered ? Math.min(5, 2 + (this.persistentData.realmSeals || 0)) : 1;
         const nearby = this.humans.aliveHumans.filter(unit => !unit.flags.dead && unit.visible)
           .sort((a, b) => Math.hypot(a.x - body.x, a.y - body.y) - Math.hypot(b.x - body.x, b.y - body.y)).slice(0, limit);
-        if (empowered && nearby.length) pet.souls = 0;
+        if (empowered && nearby.length) {
+          pet.souls = 0;
+          if (this.constructions.spiritBelfry) pet.cooldown = 2;
+        }
         for (const target of nearby) pet.shots.push({x: body.x, y: body.y, target, empowered});
       }
       pet.bolts.clear();
@@ -1716,7 +1719,7 @@ var Incremancer;
     setupLevel() {
       if (this.persistentData.realmTrial !== this.level) delete this.persistentData.realmTrial;
       this.endLevelTimer = this.endLevelDelay, N(), this.particles.initialize(), this.humans.populate(), this.zombies.populate(), this.graveyard.initialize(), setTimeout(Z, 10), this.upgrades.applyUpgrades(), this.upgrades.updateRuneEffects(), this.partFactory.applyGenerators(), this.creatures.populate(), this.skeleton.populate(), function(){const spells = new SpellSystem; spells.spells.forEach(s => { if (s.active) { s.end(); spells.applySpellBuffEnd(s, this); s.start(); spells.applySpellBuffStart(s, this); } })}.call(this), this.addStartLevelResources(), this.populateStats(), SpiderCollector.instance && (SpiderCollector.instance.spiderTotalBones = 0, SpiderCollector.instance.spiderTotalParts = 0), this.chatLog.forEach(function(m) { m.count = 1 })
-      this.riteSouls = 0;
+      this.riteSouls = this.constructions.funeraryUrn && this.riteCapacity ? 5 : 0;
       this.resetShepherd();
     }
     populateStats() {
@@ -2200,6 +2203,9 @@ var Incremancer;
           AdvHybridLab: "AdvHybridLab",
           MiniAssembLine: "MiniAssembLine",
           TechThinkTank: "TechThinkTank",
+          marrowMill: "marrowMill",
+          spiritBelfry: "spiritBelfry",
+          funeraryUrn: "funeraryUrn",
           spiderLair: "spiderLair"
         }, this.constructionUpgrades = [new Construction(201, "Cursed Graveyard", this.constructionTypes.graveyard, {
             blood: 1800
@@ -2310,6 +2316,15 @@ var Incremancer;
             bones: 75e12,
             parts: 1e18
           }, 240, 1, 1, 1, [302, 303], "Using all these stored brains allows us to harness their raw computational power for even more innovations!  Storage tanks resting on bedrock is as far as we can go, doubling storage", "New upgrades are available in the shop!"),
+          new Construction(306, "Marrow Mill", this.constructionTypes.marrowMill,
+            {bones: 250000, parts: 50000}, 60, 1, 1, 1, 219,
+            "Craft fittings for the factory. Increases the parts production modifier by 25%.", "Marrow Mill is running.", 350),
+          new Construction(307, "Spirit Belfry", this.constructionTypes.spiritBelfry,
+            {bones: 2000000, parts: 250000}, 90, 1, 1, 1, 209,
+            "After the Soul Shepherd fires an empowered volley, its next shot is ready in two game seconds instead of four.", "The spirit bell is ringing.", 1250),
+          new Construction(308, "Funerary Urn", this.constructionTypes.funeraryUrn,
+            {bones: 5000000, parts: 500000}, 120, 1, 1, 1, 307,
+            "Begin each battle with five ritual souls already stored.", "The funerary urn is ready.", 1750),
           new Construction(305, "Spider Lair", this.constructionTypes.spiderLair, {
             parts: 50e3,
             brains: 1e4
@@ -2654,6 +2669,13 @@ var Incremancer;
     }
     applyConstructionUpgrade(e) {
       switch (e.type) {
+        case this.constructionTypes.marrowMill:
+          this.gameModel.partsPCMod *= 1.25;
+          return;
+        case this.constructionTypes.spiritBelfry:
+        case this.constructionTypes.funeraryUrn:
+          this.gameModel.constructions[e.type] = 1;
+          return;
         case this.constructionTypes.graveyard:
           return void(this.gameModel.constructions.graveyard = 1);
         case this.constructionTypes.crypt:
@@ -3079,7 +3101,7 @@ var Incremancer;
       }
     }
     startConstruction(e) {
-      if (this.gameModel.persistentData.currentConstruction) return;
+      if (!this.constructionAvailable(e) || this.gameModel.persistentData.currentConstruction) return;
       const t = this.gameModel.persistentData.blood >= (e.costs.blood || 0) && this.gameModel.persistentData.brains >= (e.costs.brains || 0) && this.gameModel.persistentData.bones >= (e.costs.bones || 0) && this.gameModel.persistentData.parts >= (e.costs.parts || 0) && this.gameModel.energy >= (e.costs.energy || 0),
         s = {
           energy: 0,
@@ -3104,6 +3126,7 @@ var Incremancer;
       this.gameModel.persistentData.currentConstruction = !1
     }
     constructionAvailable(e) {
+      if (e.frontier && this.gameModel.progressionLevel < e.frontier) return false;
       if (this.gameModel.persistentData.currentConstruction && this.gameModel.persistentData.currentConstruction.id == e.id) return !1;
       if (this.currentRankConstruction(e) >= e.cap) return !1;
       if (e.requires) {
@@ -3190,7 +3213,8 @@ var Incremancer;
    *  CONSTRUCTION & UPGRADE DEFINITIONS
    * ================================================================ */
   class Construction {
-    constructor(e, t, s, i, a, r, n, o, h, l, d) {
+    constructor(e, t, s, i, a, r, n, o, h, l, d, frontier = 0) {
+      this.frontier = frontier;
       this.id = e, this.name = t, this.type = s, this.costs = i, this.time = a, this.multiplier = r, this.effect = n, this.cap = o, this.requires = h, this.description = l, this.completeMessage = d
     }
   }

@@ -39,6 +39,7 @@
     <div ng-repeat="upgrade in zm.upgrades" class="upgrade">
       <h4>{{upgrade.name}}</h4>
       <p>{{upgrade.description}}</p>
+      <label ng-if="upgrade.frontier">Frontier {{upgrade.frontier}}</label>
       <label ng-if="zm.currentRankConstruction(upgrade) < upgrade.cap">Time to build: {{upgrade.time}} seconds</label>
       <div ng-if="zm.currentRankConstruction(upgrade) < upgrade.cap">
         <label>Total Cost: </label>
