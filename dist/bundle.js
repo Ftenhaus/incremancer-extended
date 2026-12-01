@@ -40,8 +40,14 @@ const REALM_RULES = [
 function progressionLevel(data) {
   return Math.max(data.levelUnlocked || 1, (data.allTimeHighestLevel || 0) + 1);
 }
-const FORK_VERSION = "v1.5.0";
-const FORK_VERSION_DATE = "2026-11-30";
+const CHAMPION_PATHS = Object.freeze([
+  {id: "vanguard", name: "Vanguard", description: "+50% champion health. Every fourth melee hit heals up to five nearby allies for 20% of their maximum health."},
+  {id: "reaper", name: "Reaper", description: "+25% champion damage. Every fourth melee hit cleaves up to two other nearby enemies for 50% attack damage."},
+  {id: "arcanist", name: "Arcanist", description: "Every eight game seconds, fire dark orbs at up to three nearby enemies for 75% attack damage each."}
+]);
+const CHAMPION_MASTERY = Object.freeze([100, 250, 500, 1000, 2000]);
+const FORK_VERSION = "v1.6.0";
+const FORK_VERSION_DATE = "2026-12-01";
 console.log("[Incremancer Extended] " + FORK_VERSION + " (" + FORK_VERSION_DATE + ")");
 var Incremancer;
 (() => {
@@ -1726,8 +1732,8 @@ var Incremancer;
       this.stats = {
         skeleton: {
           show: this.skeleton.persistent.skeletons > 0,
-          health: 10 * this.zombieHealth,
-          damage: 10 * this.zombieDamage,
+          health: 10 * this.zombieHealth * (this.skeleton.activeChampionProfile?.health || 1),
+          damage: 10 * this.zombieDamage * (this.skeleton.activeChampionProfile?.damage || 1),
           speed: this.skeleton.moveSpeed
         },
         zombie: {
@@ -1755,7 +1761,7 @@ var Incremancer;
       }
     }
     updateStats() {
-      this.stats && (this.stats.zombie.health = this.zombieHealth, this.stats.zombie.damage = this.zombieDamage, this.stats.zombie.speed = this.zombieSpeed, this.stats.zombie.count = this.zombieCount, this.stats.skeleton.health = 10 * this.zombieHealth, this.stats.skeleton.damage = 10 * this.zombieDamage, this.stats.skeleton.speed = this.skeleton.moveSpeed);
+      this.stats && (this.stats.zombie.health = this.zombieHealth, this.stats.zombie.damage = this.zombieDamage, this.stats.zombie.speed = this.zombieSpeed, this.stats.zombie.count = this.zombieCount, this.stats.skeleton.health = 10 * this.zombieHealth * (this.skeleton.activeChampionProfile?.health || 1), this.stats.skeleton.damage = 10 * this.zombieDamage * (this.skeleton.activeChampionProfile?.damage || 1), this.stats.skeleton.speed = this.skeleton.moveSpeed);
       const now = Date.now() / 1e3;
       this.partsHistory.push({ time: now, total: this.partsGenerated });
       while (this.partsHistory.length > 1 && this.partsHistory[0].time < now - 5) this.partsHistory.shift();
@@ -2124,7 +2130,8 @@ var Incremancer;
           spellBuff: "spellBuff",
           tailoring: "tailoring",
           silkSpeed: "silkSpeed",
-          littleSpiders: "littleSpiders"
+          littleSpiders: "littleSpiders",
+          championResearch: "championResearch"
         }, this.costs = {
           energy: "energy",
           blood: "blood",
@@ -2206,6 +2213,10 @@ var Incremancer;
           marrowMill: "marrowMill",
           spiritBelfry: "spiritBelfry",
           funeraryUrn: "funeraryUrn",
+          championCollege: "championCollege",
+          relicForge: "relicForge",
+          ossifiedTreasury: "ossifiedTreasury",
+          soulCrucible: "soulCrucible",
           spiderLair: "spiderLair"
         }, this.constructionUpgrades = [new Construction(201, "Cursed Graveyard", this.constructionTypes.graveyard, {
             blood: 1800
@@ -2325,6 +2336,18 @@ var Incremancer;
           new Construction(308, "Funerary Urn", this.constructionTypes.funeraryUrn,
             {bones: 5000000, parts: 500000}, 120, 1, 1, 1, 307,
             "Begin each battle with five ritual souls already stored.", "The funerary urn is ready.", 1750),
+          new Construction(309, "Champion War College", this.constructionTypes.championCollege,
+            {bones: 5e6, parts: 2e9}, 90, 1, 1, 1, 211,
+            "Choose Vanguard, Reaper or Arcanist in Skeleton Champion → Paths. Champion kills at combat level 1000+ earn permanent mastery.", "Champion paths and mastery unlocked!", 1000),
+          new Construction(310, "Relic Forge", this.constructionTypes.relicForge,
+            {bones: 15e6, parts: 20e9}, 120, 1, 1, 1, 309,
+            "Unlock Martial Drills in the bone shop: five ranks of champion health and damage training.", "Martial Drills are available in the bone shop.", 1150),
+          new Construction(311, "Ossified Treasury", this.constructionTypes.ossifiedTreasury,
+            {bones: 50e6, parts: 100e9}, 150, 1, 1, 1, 310,
+            "Multiply bone income and parts production by 1.25. Unlock Soul Resonance in the parts shop to strengthen champion signatures.", "The treasury is open. Soul Resonance is available in the parts shop.", 1350),
+          new Construction(312, "Soul Crucible", this.constructionTypes.soulCrucible,
+            {bones: 150e6, parts: 500e9}, 180, 1, 1, 1, [311, 307],
+            "Unlock Swift Rituals in the bone shop: melee signatures trigger every third hit and Arcanist volleys fire every six game seconds.", "Swift Rituals are available in the bone shop.", 1500),
           new Construction(305, "Spider Lair", this.constructionTypes.spiderLair, {
             parts: 50e3,
             brains: 1e4
@@ -2411,7 +2434,10 @@ var Incremancer;
           new UpgradeDef(97, "Incinerate Buff", this.types.spellBuff, this.costs.blood, 1e8, 1, 1, 1, "Unlock: Each burning human spreads fire to nearby humans.", null, 89),
           new UpgradeDef(98, "Expanded Buff Slots", this.types.expandedBuffSlots, this.costs.parts, 1e10, 10, 1, 2, "Increase the number of spell buff slots. Start with 1, each rank adds 1 more (max 3 total).", null, 89),
           new UpgradeDef(99, "Spider Workshop", this.types.tailoring, this.costs.parts, 1e10, 1, 1, 1, "Unlock the Spiders panel for equipment strapping and net distribution.", "Spider Workshop unlocked! Visit the Spiders panel.", 305),
-          new UpgradeDef(123, "Spiderlings", this.types.littleSpiders, this.costs.parts, 5e9, 1, 1, 1, "Hatch tiny spiders that patrol near the graveyard. They shoot 3 silk strings in a 10\u00B0 arc, collecting everything in a short radius.", "Spiderlings hatched! Tiny spiders now patrol the graveyard perimeter.", 305)
+          new UpgradeDef(123, "Spiderlings", this.types.littleSpiders, this.costs.parts, 5e9, 1, 1, 1, "Hatch tiny spiders that patrol near the graveyard. They shoot 3 silk strings in a 10\u00B0 arc, collecting everything in a short radius.", "Spiderlings hatched! Tiny spiders now patrol the graveyard perimeter.", 305),
+          new UpgradeDef(124, "Martial Drills", this.types.championResearch, this.costs.bones, 25e6, 2, .1, 5, "Each rank adds 10% champion health and damage, up to 50%. Applies from the next battle. Rebuilt after prestige.", null, 310),
+          new UpgradeDef(125, "Soul Resonance", this.types.championResearch, this.costs.parts, 250e9, 2, .25, 3, "Each rank adds 25% champion signature healing or damage, up to 75%. Applies from the next battle. Rebuilt after prestige.", null, 311),
+          new UpgradeDef(126, "Swift Rituals", this.types.championResearch, this.costs.bones, 100e6, 1, 1, 1, "Champion signatures trigger every third melee hit or every six game seconds for Arcanists. Applies from the next battle. Rebuilt after prestige.", null, 312)
         ],
         this.prestigeUpgrades = [new UpgradeDef(108, "A Small Investment", this.types.startingPC, this.costs.prestigePoints, 10, 1.25, 1, 0, "Each rank gives you an additional 500 blood, 50 brains, and 200 bones when starting a new level.", null, null),
           new UpgradeDef(109, "Time Warp", this.types.unlockSpell, this.costs.prestigePoints, 50, 1, 1, 1, "Unlock the Time Warp spell in order to speed up the flow of time.", null, null),
@@ -2479,6 +2505,9 @@ var Incremancer;
     }
     applyUpgrade(e, t) {
       switch (e.type) {
+        case this.types.championResearch:
+          // Champion profiles snapshot this research at the next battle.
+          return;
         case this.types.energyRate:
           return void(this.gameModel.energyRate += e.effect * t);
         case this.types.brainsRate:
@@ -2669,6 +2698,16 @@ var Incremancer;
     }
     applyConstructionUpgrade(e) {
       switch (e.type) {
+        case this.constructionTypes.ossifiedTreasury:
+          this.gameModel.bonesPCMod *= 1.25;
+          this.gameModel.partsPCMod *= 1.25;
+          this.gameModel.constructions[e.type] = 1;
+          return;
+        case this.constructionTypes.championCollege:
+        case this.constructionTypes.relicForge:
+        case this.constructionTypes.soulCrucible:
+          this.gameModel.constructions[e.type] = 1;
+          return;
         case this.constructionTypes.marrowMill:
           this.gameModel.partsPCMod *= 1.25;
           return;
@@ -2963,8 +3002,9 @@ var Incremancer;
       return !1
     }
     constructionLeadsTo(e) {
-      let t = this.constructionUpgrades.filter((t => t.requires == e.id)).map((e => e.name)).join(", ");
-      return t += this.upgrades.filter((t => t.requires == e.id)).map((e => e.name)).join(", "), t
+      return [...this.constructionUpgrades, ...this.upgrades]
+        .filter(row => (Array.isArray(row.requires) ? row.requires : [row.requires]).includes(e.id))
+        .map(row => row.name).join(", ");
     }
     purchaseMaxUpgrades(e) {
       const t = this.upgradeMaxAffordable(e);
@@ -3140,6 +3180,20 @@ var Incremancer;
     }
     getAvailableConstructions() {
       return this.constructionUpgrades.filter((e => this.constructionAvailable(e)))
+    }
+    getUpcomingConstructions() {
+      return this.constructionUpgrades.filter(row => row.frontier && !this.constructionComplete(row) && this.constructionLocks(row))
+        .sort((a, b) => a.frontier - b.frontier);
+    }
+    constructionLocks(row) {
+      const locks = [];
+      if (row.frontier > this.gameModel.progressionLevel) locks.push("Frontier " + row.frontier);
+      const requires = Array.isArray(row.requires) ? row.requires : row.requires ? [row.requires] : [];
+      for (const id of requires) {
+        if (!this.gameModel.persistentData.constructions.some(owned => owned.id === id))
+          locks.push(this.constructionUpgrades.find(building => building.id === id)?.name || "Building " + id);
+      }
+      return locks.join(" · ");
     }
     getCompletedConstructions() {
       return this.constructionUpgrades.filter((e => this.constructionComplete(e)))
@@ -4367,6 +4421,89 @@ var Incremancer;
     getUsedPoints() {
       return this.talents.reduce(((e, t) => e + t), 0)
     }
+    championProgress() {
+      const stored = this.model.persistentData.championMasteryKills;
+      const kills = Number.isFinite(stored) ? Math.min(2000, Math.max(0, Math.floor(stored))) : 0;
+      const rank = CHAMPION_MASTERY.filter(goal => kills >= goal).length;
+      return {kills, rank, next: CHAMPION_MASTERY[rank] || null};
+    }
+    selectedChampionPath() {
+      const saved = this.model.persistentData.championPath;
+      return CHAMPION_PATHS.some(path => path.id === saved) ? saved : "vanguard";
+    }
+    selectChampionPath(id) {
+      if (!this.model.constructions.championCollege || !this.persistent.skeletons || !CHAMPION_PATHS.some(path => path.id === id)) return false;
+      this.model.persistentData.championPath = id;
+      this.model.saveData();
+      return true;
+    }
+    championProfile(pathId) {
+      const buildings = this.model.constructions;
+      if (!buildings.championCollege || !CHAMPION_PATHS.some(path => path.id === pathId)) return null;
+      const rank = (id, cap) => Math.min(cap, Math.max(0, this.model.persistentData.upgrades.find(row => row.id === id)?.rank || 0));
+      const training = buildings.relicForge ? rank(124, 5) : 0;
+      const resonance = buildings.ossifiedTreasury ? rank(125, 3) : 0;
+      const swift = buildings.soulCrucible && rank(126, 1);
+      const stats = (1 + .05 * this.championProgress().rank) * (1 + .1 * training);
+      return {id: pathId, health: stats * (pathId === "vanguard" ? 1.5 : 1), damage: stats * (pathId === "reaper" ? 1.25 : 1),
+        power: 1 + .25 * resonance, hits: swift ? 3 : 4, seconds: swift ? 6 : 8};
+    }
+    configureChampion(unit) {
+      const ratio = unit.maxHealth > 0 ? Math.min(1, Math.max(0, unit.health / unit.maxHealth)) : 1;
+      unit.championProfile = this.activeChampionProfile || null;
+      const profile = unit.championProfile;
+      unit.maxHealth = 10 * this.model.zombieHealth * (profile?.health || 1);
+      unit.health = unit.maxHealth * ratio;
+      unit.attackDamage = 10 * this.model.zombieDamage * (profile?.damage || 1);
+      unit.championHits = 0;
+      unit.championCooldown = profile?.seconds || 8;
+      unit.tint = profile?.id === "reaper" ? 0xffc19b : profile?.id === "arcanist" ? 0xb9a7ff : 15658734;
+    }
+    championTargets(unit, radius, limit, exclude = null) {
+      return this.humans.aliveHumans.filter(target => target !== exclude && !target.flags.dead && target.visible && Math.hypot(target.x - unit.x, target.y - unit.y) <= radius)
+        .sort((a, b) => Math.hypot(a.x - unit.x, a.y - unit.y) - Math.hypot(b.x - unit.x, b.y - unit.y)).slice(0, limit);
+    }
+    championMelee(unit) {
+      const profile = unit.championProfile;
+      if (!profile || unit.netSkeleton || profile.id === "arcanist") return;
+      unit.championHits++;
+      if (unit.championHits < profile.hits) return;
+      unit.championHits = 0;
+      if (profile.id === "vanguard") {
+        const allies = [...new Set([...this.aliveZombies, unit])].filter(ally => !ally.flags.dead && ally.health < ally.maxHealth && Math.hypot(ally.x - unit.x, ally.y - unit.y) <= 120)
+          .sort((a, b) => a.health / a.maxHealth - b.health / b.maxHealth).slice(0, 5);
+        for (const ally of allies) {
+          ally.health = Math.min(ally.maxHealth, ally.health + ally.maxHealth * .2 * profile.power);
+          if (this.exclamations) this.exclamations.newHealing(ally);
+        }
+      } else if (profile.id === "reaper") {
+        for (const target of this.championTargets(unit, 100, 2, unit.target)) {
+          this.humans.damageHuman(target, Math.min(target.health, unit.attackDamage * .5 * profile.power));
+          if (target.flags.dead) this.killingBlow(target, unit);
+        }
+      }
+    }
+    championVolley(unit, dt) {
+      const profile = unit.championProfile;
+      if (!profile || unit.netSkeleton || profile.id !== "arcanist") return;
+      unit.championCooldown = Math.max(0, unit.championCooldown - dt);
+      if (unit.championCooldown > 0) return;
+      const targets = this.championTargets(unit, 220, 3);
+      if (!targets.length) return;
+      unit.championCooldown = profile.seconds;
+      for (const target of targets) this.bullets.newBullet(unit, target, unit.attackDamage * .75 * profile.power, false, false, false, true);
+    }
+    recordChampionKill(target, source) {
+      if (!source?.championProfile || source.netSkeleton || !target.flags.dead || target.flags.championMasteryAwarded || !this.model.constructions.championCollege || this.model.level < 1000) return;
+      target.flags.championMasteryAwarded = true;
+      const before = this.championProgress();
+      this.model.persistentData.championMasteryKills = Math.min(2000, before.kills + 1);
+      const after = this.championProgress();
+      if (after.rank > before.rank) {
+        this.model.sendMessage("Champion mastery " + after.rank + "/5! Health and damage bonus: +" + after.rank * 5 + "% from the next battle.", "chat-levelup");
+        this.model.saveData();
+      }
+    }
     getAvailablePoints() {
       return this.talentPoints - this.getUsedPoints()
     }
@@ -4426,16 +4563,23 @@ var Incremancer;
       }
       const e = [];
       for (let t = 0; t < this.skeletons.length; t++) this.skeletons[t].flags.dead || this.skeletons[t].netSkeleton ? (this.discardedSprites.push(this.skeletons[t]), g.removeChild(this.skeletons[t])) : (e.push(this.skeletons[t]), this.skeletons[t].x = this.graveyard.sprite.x, this.skeletons[t].zIndex = this.skeletons[t].y = this.graveyard.sprite.y + (this.graveyard.level > 2 ? 8 : 0), this.skeletons[t].target = null, this.skeletons[t].state = be.lookingForTarget, this.skeletons[t].timer.scan = 0);
-      this.skeletons = e, this.aliveSkeletons = [], this.lootChance = .00125, this.persistent.level > 10 * this.model.level && (this.lootChance *= 1.85), this.persistent.level > 5 * this.model.level && (this.lootChance *= 1.65), this.persistent.level > 2 * this.model.level && (this.lootChance *= 1.33), this.persistent.level < this.model.level / 2 && (this.lootChance *= .2), this.persistent.level < this.model.level && (this.lootChance *= .33)
+      this.skeletons = e, this.aliveSkeletons = [], this.lootChance = .00125, this.persistent.level > 10 * this.model.level && (this.lootChance *= 1.85), this.persistent.level > 5 * this.model.level && (this.lootChance *= 1.65), this.persistent.level > 2 * this.model.level && (this.lootChance *= 1.33), this.persistent.level < this.model.level / 2 && (this.lootChance *= .2), this.persistent.level < this.model.level && (this.lootChance *= .33);
+      this.activeChampionPath = this.model.constructions.championCollege ? this.selectedChampionPath() : null;
+      this.activeChampionProfile = this.championProfile(this.activeChampionPath);
+      for (const unit of this.skeletons) if (unit.championProfile || this.activeChampionProfile) this.configureChampion(unit);
     }
     spawnCreature() {
       let e;
       this.discardedSprites.length > 0 ? (e = this.discardedSprites.pop(), e.textures = this.textures.down) : (e = new Le(this.textures.down), e.addChild(e.boneshieldContainer), e.boneshieldContainer.position.set(0, -16), e.boneshieldContainer.radius = 16), e.tint = 15658734, e.netSkeleton = !1, e.immuneToBurns = !1, e.bulletReflect = 0, e.zombie = !0, e.textureSet = this.textures, e.deadTexture = this.textures.dead, e.currentDirection = this.directions.down, e.flags = new K, e.burnDamage = 0, e.lastKnownBuilding = !1, e.alpha = 1, e.animationSpeed = .15, e.anchor.set(8.5 / 16, 1), e.position.set(this.graveyard.sprite.x, this.graveyard.sprite.y + (this.graveyard.level > 2 ? 8 : 0)), e.target = null, e.zIndex = e.position.y, e.visible = !0, e.maxHealth = e.health = 10 * this.model.zombieHealth, e.attackDamage = 10 * this.model.zombieDamage, e.regenTimer = 5, e.state = be.lookingForTarget, e.scaling = this.scaling, e.scale.set(e.scaling, e.scaling), e.timer.ability = 4 * Math.random(), e.timer.attack = 0, e.timer.scan = 0, e.timer.burnTick = this.burnTickTimer, e.timer.smoke = this.smokeTimer, e.xSpeed = 0, e.ySpeed = 0, e.speedMultiplier = 1, e.maxSpeed = this.moveSpeed, e.play(), e.zombieId = this.currId++, this.skeletons.push(e), g.addChild(e), this.smoke.newZombieSpawnCloud(e.x, e.y - 2);
+      this.configureChampion(e);
       return e
     }
     spawnNetSkeleton(costScale, x, y) {
       const e = this.spawnCreature();
       e.netSkeleton = !0, e.tint = 0x9999ff;
+      e.championProfile = null;
+      e.maxHealth = e.health = 10 * this.model.zombieHealth;
+      e.attackDamage = 10 * this.model.zombieDamage;
       e.maxHealth = e.health = e.maxHealth * costScale;
       e.attackDamage = e.attackDamage * costScale;
       if (x !== undefined) e.position.set(x, y), e.zIndex = y;
@@ -4456,6 +4600,7 @@ var Incremancer;
         if (!e.visible) return;
         return e.alpha -= this.fadeSpeed * t, void(e.alpha < 0 && (e.visible = !1, g.removeChild(e)))
       }
+      this.championVolley(e, t);
       switch (this.boneshield > 0 && e.boneshield < this.boneshield && (e.boneshieldTimer -= t, e.boneshieldTimer < 0 && (e.boneshieldTimer = 10 / this.boneshield, e.boneshield++)), this.boneshield ? (e.boneshieldContainer.visible = !0, e.boneshieldContainer.update(e.boneshield), e.boneshieldContainer.rotation += t) : e.boneshieldContainer.visible = !1, this.darkorb > 0 && (this.darkorbTimer -= t, this.darkorbTimer < 0 && e.target && !e.target.flags.dead && (this.darkorbTimer = this.darkorb, this.bullets.newBullet(e, e.target, this.calculateDamage(e), !1, !1, !1, !0))), e.timer.attack -= t, e.timer.scan -= t, e.timer.ability -= t, this.model.runeEffects.healthRegen > 0 && this.updateZombieRegen(e, t), e.flags.burning && !e.immuneToBurns && this.updateBurns(e, t), e.timer.ability < 0 && (e.timer.ability = 4), e.target && !e.target.flags.dead || (e.state = be.lookingForTarget, e.timer.target = 0, e.timer.scan = 0), e.state) {
         case be.lookingForTarget:
           this.searchClosestTarget(e), e.target && (e.state = be.movingToTarget);
@@ -4472,7 +4617,7 @@ var Incremancer;
         case be.attackingTarget: {
           const s = this.fastDistance(e.position.x, e.position.y, e.target.x, e.target.y);
           if (s < this.attackDistance) {
-            if (e.timer.attack < 0 && !e.target.flags.dead && (this.humans.damageHuman(e.target, this.calculateDamage(e)), e.target.flags.dead && this.killingBlow(e.target), e.timer.attack = this.attackSpeed * (1 / (this.model.runeEffects.attackSpeed * this.model.ShockPCMod)), e.flags.burning && (e.timer.attack *= 1 / this.model.burningSpeedMod), this.randomSpells.length > 0))
+            if (e.timer.attack < 0 && !e.target.flags.dead && (this.humans.damageHuman(e.target, this.calculateDamage(e)), e.target.flags.dead && this.killingBlow(e.target, e), this.championMelee(e), e.timer.attack = this.attackSpeed * (1 / (this.model.runeEffects.attackSpeed * this.model.ShockPCMod)), e.flags.burning && (e.timer.attack *= 1 / this.model.burningSpeedMod), this.randomSpells.length > 0))
               for (let e = 0; e < this.randomSpells.length; e++) this.spellTimer < 0 && Math.random() < .07 + this.increaseChance && (this.spells.castSpellNoMana(this.randomSpells[e]), this.spellTimer = 3);
             s > this.attackDistance / 2 && this.updateCreatureSpeed(e, t)
           } else e.state = be.movingToTarget;
@@ -4480,13 +4625,14 @@ var Incremancer;
         }
       }
     }
-    killingBlow(e) {
+    killingBlow(e, source = null) {
+      this.recordChampionKill(e, source);
       this.killingBlowParts && ((() => { const amt = this.killingBlowParts * this.partFactory.factoryStats().partsPerSec;
         this.model.persistentData.parts += amt;
         this.model.partsGenerated += amt; })()), this.lastKillingBlow <= 0 && (this.model.addPrestigePoints(Math.round(this.persistent.level * Math.pow(1.00025, this.persistent.level))), this.lastKillingBlow = 20, this.prestigePoints.newPart(e.x, e.y))
     }
-    orbHit(e) {
-      if (e.flags.dead && this.killingBlow(e), this.randomSpells.length > 0)
+    orbHit(e, source = null) {
+      if (e.flags.dead && this.killingBlow(e, source), this.randomSpells.length > 0)
         for (let e = 0; e < this.randomSpells.length; e++) this.spellTimer < 0 && Math.random() < .04 && (this.spells.castSpellNoMana(this.randomSpells[e]), this.spellTimer = 3)
     }
     incinerate() {
@@ -6347,7 +6493,7 @@ var Incremancer;
       for (let t = 0; t < this.sprites.length; t++) this.sprites[t].visible && this.updatePart(this.sprites[t], e)
     }
     updatePart(e, t) {
-      i(e.x, e.y + 8, e.target.x, e.target.y) < e.hitbox ? (e.plague ? (this.zombies.inflictPlague(e.target), this.humans.damageHuman(e.target, e.damage)) : e.fireball ? (this.humans.burnHuman(e.target, e.damage), this.humans.damageHuman(e.target, e.damage)) : e.darkorb ? e.target.flags.dead || (this.humans.damageHuman(e.target, e.damage), e.target.timer.dogStun = 5, (new SkeletonChampion).orbHit(e.target)) : !e.rocket && e.target.bulletReflect && Math.random() < e.target.bulletReflect ? this.newBullet(e.target, e.source, e.damage, !1, !1, !1) : e.rocket ? (e.target.graveyard && this.graveyard.damageGraveyard(e.damage), this.army.droneExplosion(e.target.x, e.target.y, null, e.damage)) : (e.target.zombie && this.zombies.damageZombie(e.target, e.damage, e.source), e.target.human && this.humans.damageHuman(e.target, e.damage)), e.visible = !1, this.discardedSprites.push(e), g.removeChild(e)) : (e.x += e.xSpeed * t, e.y += e.ySpeed * t, e.zIndex = e.y), e.darkorb ? e.alpha -= this.fadeSpeed * t * .4 : e.alpha -= this.fadeSpeed * t, e.alpha < 0 && (e.visible = !1, this.discardedSprites.push(e), g.removeChild(e))
+      i(e.x, e.y + 8, e.target.x, e.target.y) < e.hitbox ? (e.plague ? (this.zombies.inflictPlague(e.target), this.humans.damageHuman(e.target, e.damage)) : e.fireball ? (this.humans.burnHuman(e.target, e.damage), this.humans.damageHuman(e.target, e.damage)) : e.darkorb ? e.target.flags.dead || (this.humans.damageHuman(e.target, e.damage), e.target.timer.dogStun = 5, (new SkeletonChampion).orbHit(e.target, e.source)) : !e.rocket && e.target.bulletReflect && Math.random() < e.target.bulletReflect ? this.newBullet(e.target, e.source, e.damage, !1, !1, !1) : e.rocket ? (e.target.graveyard && this.graveyard.damageGraveyard(e.damage), this.army.droneExplosion(e.target.x, e.target.y, null, e.damage)) : (e.target.zombie && this.zombies.damageZombie(e.target, e.damage, e.source), e.target.human && this.humans.damageHuman(e.target, e.damage)), e.visible = !1, this.discardedSprites.push(e), g.removeChild(e)) : (e.x += e.xSpeed * t, e.y += e.ySpeed * t, e.zIndex = e.y), e.darkorb ? e.alpha -= this.fadeSpeed * t * .4 : e.alpha -= this.fadeSpeed * t, e.alpha < 0 && (e.visible = !1, this.discardedSprites.push(e), g.removeChild(e))
     }
     newBullet(e, t, s, i = !1, a = !1, r = !1, n = !1) {
       let o;
@@ -6740,6 +6886,9 @@ var Incremancer;
         case "available":
           c.upgrades = h.getAvailableConstructions();
           break;
+        case "upcoming":
+          c.upgrades = h.getUpcomingConstructions();
+          break;
         case "completed":
           c.upgrades = h.getCompletedConstructions()
       }
@@ -7049,9 +7198,9 @@ var Incremancer;
       }
       return 0
     }, c.updateConstructionUpgrades = function() {
-      1 == c.sidePanels.construction && (c.upgrades = h.getAvailableConstructions())
+      1 == c.sidePanels.construction && c.filterConstruction(c.currentConstructionFilter)
     }, c.startConstruction = function(e) {
-      h.startConstruction(e), c.upgrades = h.getAvailableConstructions()
+      h.startConstruction(e), c.filterConstruction(c.currentConstructionFilter)
     }, c.playPauseConstruction = function() {
       h.playPauseConstruction()
     }, c.cancelConstruction = function() {
@@ -7261,6 +7410,8 @@ var Incremancer;
       c.confirmMessage = "Are you sure you want to prestige now?", c.confirmCallback = function() {
         c.model.prestige(), c.confirmCallback = !1
       }
+    }, c.constructionLocks = function(e) {
+      return h.constructionLocks(e);
     }, c.constructionLeadsTo = function(e) {
       return h.constructionLeadsTo(e)
     }, c.howToPlay = ["Unified fork by smuenkel, combining CirusDane's features with FrAmed46's balance tweaks. Enjoy!", "This started as Chalice's Mod, expanded by CirusDane (called Danemancer), for incremancer - We hope you enjoy the qol changes!", "Energy refills over time. You need 10 energy to spawn a zombie by clicking on the ground.", "Hold shift or control to spawn multiple zombies with a single click.", "Whenever one of your zombies attacks a human you will collect some blood.", "Killing a human or turning them into a zombie will earn you 1 brain.", "You can spend these currencies in the shop to purchase upgrades for your zombie horde.", "Hold shift to buy the maximum affordable number of upgrades.", "The world can be dragged with the mouse to explore it. Or by using the WASD or arrow keys.", "You can zoom in and out using your mouse wheel. Pinch to zoom on mobile."], c.updateMessages = function(e) {}, c.infusionAmount = 1e3, c.infusionMax = !1, c.infuseRune = function(e, t) {
@@ -7332,6 +7483,17 @@ var Incremancer;
       tab: "inventory",
       newGearSetName: "New Set",
       maxGearSet: 5,
+      paths: CHAMPION_PATHS,
+      selectedPath: () => i.selectedChampionPath(),
+      selectPath: id => i.selectChampionPath(id),
+      mastery: () => i.championProgress(),
+      nextProfile: () => i.championProfile(i.selectedChampionPath()),
+      research: () => h.upgrades.filter(row => row.type === h.types.championResearch),
+      researchAvailable: row => h.hasRequirement(row),
+      researchRank: row => h.currentRank(row),
+      researchPrice: row => h.upgradePrice(row),
+      canResearch: row => h.hasRequirement(row) && h.currentRank(row) < row.cap && h.canAffordUpgrade(row),
+      buyResearch: row => { if (h.currentRank(row) < row.cap) h.purchaseUpgrade(row); },
       itemsFilters: { se: [], r: [], t: [] },
       changeTab(e) {
         this.tab = e

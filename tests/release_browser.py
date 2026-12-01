@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from os import environ
 from shutil import which
 from tempfile import TemporaryDirectory
 from threading import Thread
@@ -19,7 +20,7 @@ server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=r
 Thread(target=server.serve_forever, daemon=True).start()
 try:
     with sync_playwright() as playwright, TemporaryDirectory() as downloads:
-        browser = playwright.chromium.launch(executable_path=which("chromium"), args=["--enable-unsafe-swiftshader"])
+        browser = playwright.chromium.launch(channel=environ.get("PLAYWRIGHT_CHANNEL"), executable_path=which("chromium"), args=["--enable-unsafe-swiftshader"])
         page = browser.new_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
@@ -66,7 +67,7 @@ try:
         history.locator("summary").click()
         releases = history.locator("section h4")
         page.wait_for_function("document.querySelector('extended-release-notes section h4')")
-        expected = [line[3:] for line in (root / "CHANGELOG.md").read_text().splitlines() if line.startswith("## ")]
+        expected = [line[3:] for line in (root / "CHANGELOG.md").read_text(encoding="utf-8").splitlines() if line.startswith("## ")]
         assert releases.all_text_contents() == expected
         assert history.get_by_text("1.2.0 — Soul Shepherd", exact=True).is_visible()
         history.locator("summary").click()

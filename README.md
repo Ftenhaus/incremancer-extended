@@ -21,13 +21,25 @@ Your frontier is the highest level available in the current run. The Necropolis 
 | 350 | Add a **Marrow Mill** to the Part Factory for 25% more parts. |
 | 500 | Enter the first **Dark Realm** from Level Select with half base zombie damage. A clear earns a seal and 25 spendable prestige points. Attune **First Spark** in the Soul Archive for 5 extra energy capacity and a free twin on every third energy-paid zombie summon. |
 | 900 | The second trial doubles base zombie summoning cost. Its seal unlocks **Lost Scholar** for 50 extra base brain storage and bones from overflow brains. |
+| 1,000 | Build the **Champion War College** after the Bone Citadel. Open Skeleton Champion → **Paths** to choose Vanguard, Reaper or Arcanist. Direct champion kills at combat level 1000+ earn permanent mastery. |
+| 1,150 | Add a **Relic Forge** and buy up to five ranks of **Martial Drills** with bones to train champion health and damage. |
 | 1,250 | The **Soul Shepherd** joins your horde. A **Spirit Belfry** built after the Spell Tower shortens recovery after its empowered volley. Five kills charge its next volley, and seals increase its target count. The third trial halves base zombie health and unlocks **Last Hunter** for 1 extra base zombie damage and executions on weakened enemies hit by empowered Shepherd bolts. |
+| 1,350 | Build the **Ossified Treasury** after the forge for 25% more bones and parts. Research **Soul Resonance** with parts to strengthen champion signatures. |
+| 1,500 | The treasury and belfry unlock the **Soul Crucible**. Research **Swift Rituals** to trigger champion signatures more frequently. |
 | 1,750 | Death rites turn 20 kills into five zombies or healing for the wounded horde. Open **Rites** during battle. Add a **Funerary Urn** after the belfry to begin with five souls. |
 | 2,000 | Choose a rite to cast automatically when ready. |
 | 2,250 | Bank a second charge and optionally reserve the first for manual use. |
 | 2,500+ | Deep Realms combine the health and summoning penalties. The first clear grants 10 permanent energy capacity. Subsequent thresholds rise by 250 levels. |
 
 Necropolis buildings survive prestige and ascension. You can switch freely between unlocked archive memories, with one active at a time.
+
+Unholy Construction → **Upcoming** previews future building goals. Champion paths are
+free to switch and take effect at the next battle. Mastery grants 5% champion health
+and damage at 100, 250, 500, 1000 and 2000 direct champion kills at combat level
+1000 or higher, while the college is built. Mastery and the selected path survive
+prestige and ascension; the college and its research must be rebuilt. Slingshot
+skeletons do not earn mastery or use path abilities. See the [champion balance
+notes](docs/champion-progression.md) for costs and ability details.
 
 ## Saves and offline production
 
@@ -51,11 +63,13 @@ Open `http://localhost:8000`. The shipped bundle runs directly in the browser.
 
 | Command | Coverage |
 | --- | --- |
-| `node --test tests/balance.test.mjs` | Balance formulas, upgrade costs, progression gates and rewards |
+| `node --test tests/*.test.mjs` | Balance formulas, upgrade costs, progression gates, champion abilities and rewards |
 | `node tools/simulate-economy.mjs` | Prestige income at different budgets and ascension levels |
 | `python3 tests/release_browser.py` | Chromium playtest with prepared saves, combat, file import/export and reload |
+| `python3 tests/champion_browser.py` | Champion paths, construction, research, mastery, prestige and reload |
 
 The browser test requires Python Playwright and Chromium. CI uses Node.js 22 for the regression suite. Balance assumptions and formulas are recorded in the [balance audit](docs/balance-audit.md).
+Set `PLAYWRIGHT_CHANNEL=msedge` to run browser checks with an installed Microsoft Edge instead of Playwright Chromium.
 
 ## Credits
 

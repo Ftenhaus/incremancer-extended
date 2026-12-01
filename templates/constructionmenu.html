@@ -6,6 +6,7 @@
   <div class="tabs">
     <button ng-click="zm.filterConstruction('available');" class="{{zm.currentConstructionFilter == 'available' ? 'active' : ''}}">Available</button>
     <button ng-click="zm.filterConstruction('completed');" class="{{zm.currentConstructionFilter == 'completed' ? 'active' : ''}}">Completed</button>
+    <button ng-click="zm.filterConstruction('upcoming');" class="{{zm.currentConstructionFilter == 'upcoming' ? 'active' : ''}}">Upcoming</button>
     <button ng-if="zm.model.autoconstructionUnlocked" ng-click="zm.model.autoconstruction = !zm.model.autoconstruction" class="{{zm.model.autoconstruction ? 'active' : ''}}">{{zm.model.autoconstruction ? 'Auto On' : 'Auto Off'}}</button>
   </div>
   <div class="upgrade current-construction" ng-if="zm.model.persistentData.currentConstruction">
@@ -36,10 +37,13 @@
     <button ng-click="zm.cancelConstruction();">Cancel</button>
   </div>
   <div class="upgrades">
+    <p ng-if="zm.currentConstructionFilter == 'upcoming'">Your next building goals. Unlocks use the highest frontier you have reached, including earlier runs.</p>
+    <p ng-if="zm.currentConstructionFilter == 'upcoming' && !zm.upgrades.length">You have unlocked every frontier building. Check Available for unfinished projects.</p>
     <div ng-repeat="upgrade in zm.upgrades" class="upgrade">
       <h4>{{upgrade.name}}</h4>
       <p>{{upgrade.description}}</p>
       <label ng-if="upgrade.frontier">Frontier {{upgrade.frontier}}</label>
+      <p ng-if="zm.currentConstructionFilter == 'upcoming'"><strong>Requires:</strong> {{zm.constructionLocks(upgrade)}}</p>
       <label ng-if="zm.currentRankConstruction(upgrade) < upgrade.cap">Time to build: {{upgrade.time}} seconds</label>
       <div ng-if="zm.currentRankConstruction(upgrade) < upgrade.cap">
         <label>Total Cost: </label>
@@ -51,7 +55,7 @@
       </div>
       <label ng-if="zm.constructionLeadsTo(upgrade)">Required for: {{zm.constructionLeadsTo(upgrade)}}</label>
       <p ng-if="zm.currentRankConstruction(upgrade) < upgrade.cap">Current Rank: {{zm.currentRankConstruction(upgrade)}} / {{upgrade.cap}}</p>
-      <button ng-click="zm.startConstruction(upgrade);" ng-disabled="zm.model.persistentData.currentConstruction" ng-if="zm.currentRankConstruction(upgrade) < upgrade.cap">Begin Construction</button>
+      <button ng-click="zm.startConstruction(upgrade);" ng-disabled="zm.model.persistentData.currentConstruction" ng-if="zm.currentConstructionFilter != 'upcoming' && zm.currentRankConstruction(upgrade) < upgrade.cap">Begin Construction</button>
     </div>
   </div>
 </div>

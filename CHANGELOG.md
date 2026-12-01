@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0 — Champion paths and midgame projects
+
+- New construction goals at frontiers 1000, 1150, 1350 and 1500: Champion War College, Relic Forge, Ossified Treasury and Soul Crucible. The Upcoming tab previews frontier buildings and their missing prerequisites.
+- Open Skeleton Champion → Paths to choose Vanguard healing, Reaper cleaves or Arcanist orb volleys. Selection is free and applies at the next battle. Slingshot skeletons keep their existing behavior.
+- Direct champion kills at combat level 1000+ earn five permanent mastery ranks. Martial Drills, Soul Resonance and Swift Rituals add research goals using bones and parts. Buildings and research reset with prestige; mastery and the selected path survive prestige and ascension.
+- Fixed the Factory → Creatures Auto On switch to use the displayed auto-build state.
+
 ## 1.5.0 — Unholy Construction
 
 - Build the Marrow Mill after the Part Factory at frontier 350 for a 25% parts multiplier. At 1250 the Spell Tower unlocks the Spirit Belfry, which shortens recovery after empowered Shepherd volleys.

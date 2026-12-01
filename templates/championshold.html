@@ -1,12 +1,42 @@
 
-<div class="level-select {{zm.skeletonMenu.tab == 'talents' ? 'overflow' : ''}}" ng-if="zm.skeletonMenu.isShown" id="champ-hold">
+<div class="level-select {{zm.skeletonMenu.tab != 'inventory' ? 'overflow' : ''}}" ng-if="zm.skeletonMenu.isShown" id="champ-hold">
   <div class="shop-title">
     <h2>Skeleton Champion {{zm.skeletonMenu.trophies()}}
       <button ng-click="zm.skeletonMenu.changeTab('inventory')" class="{{zm.skeletonMenu.tab == 'inventory' ? 'active' : ''}}">Inventory</button>
       <button ng-click="zm.skeletonMenu.changeTab('talents')" class="{{zm.skeletonMenu.tab == 'talents' ? 'active' : ''}}">Talents</button>
+      <button ng-click="zm.skeletonMenu.changeTab('paths')" class="{{zm.skeletonMenu.tab == 'paths' ? 'active' : ''}}">Paths</button>
     </h2>
     <button ng-click="zm.skeletonMenu.show()">Close</button>
     <div style="clear: both;"></div>
+  </div>
+  <div class="champion-paths" ng-if="zm.skeletonMenu.tab == 'paths'">
+    <p class="champion-intro">Give your champion a role. Switch paths freely; your choice and research take effect at the start of the next battle.</p>
+    <p ng-if="!zm.model.constructions.championCollege">Build the <strong>Champion War College</strong> in Unholy Construction at frontier 1000, after the Bone Citadel.</p>
+    <p ng-if="!zm.skeleton().skeletons">Recruit the Skeleton Champion in Inventory to use paths.</p>
+    <div class="champion-path-grid">
+      <article ng-repeat="path in zm.skeletonMenu.paths" class="champion-path {{zm.skeletonMenu.selectedPath() == path.id ? 'chosen' : ''}}">
+        <h3>{{path.name}}</h3>
+        <p>{{path.description}}</p>
+        <button ng-click="zm.skeletonMenu.selectPath(path.id)" ng-disabled="!zm.model.constructions.championCollege || !zm.skeleton().skeletons || zm.skeletonMenu.selectedPath() == path.id">{{zm.skeletonMenu.selectedPath() == path.id ? 'Selected' : 'Choose path'}}</button>
+      </article>
+    </div>
+    <section class="champion-mastery">
+      <h3>Champion Mastery · {{zm.skeletonMenu.mastery().rank}} / 5</h3>
+      <p>Champion kills at combat level 1000+ while the War College is built: <strong>{{zm.skeletonMenu.mastery().kills|whole}}</strong><span ng-if="zm.skeletonMenu.mastery().next"> / {{zm.skeletonMenu.mastery().next|whole}} for the next rank</span><span ng-if="!zm.skeletonMenu.mastery().next"> · Mastered</span>.</p>
+      <p>Each rank adds 5% champion health and damage. Mastery and your chosen path survive prestige and ascension. Rebuild the college to use them. Slingshot skeletons do not gain path abilities or earn mastery.</p>
+      <p ng-if="zm.model.constructions.championCollege">Next battle: health ×{{zm.skeletonMenu.nextProfile().health|number:2}}, damage ×{{zm.skeletonMenu.nextProfile().damage|number:2}}. Signature strength ×{{zm.skeletonMenu.nextProfile().power|number:2}}; {{zm.skeletonMenu.selectedPath() == 'arcanist' ? zm.skeletonMenu.nextProfile().seconds + ' seconds between volleys' : 'every ' + zm.skeletonMenu.nextProfile().hits + ' melee hits'}}.</p>
+    </section>
+    <section class="champion-research">
+      <h3>Champion Research</h3>
+      <p>Training is rebuilt after prestige and ascension. Research is also available in the bone and parts shops.</p>
+      <article ng-repeat="research in zm.skeletonMenu.research()">
+        <h4>{{research.name}} · {{zm.skeletonMenu.researchRank(research)}} / {{research.cap}}</h4>
+        <p>{{research.description}}</p>
+        <p ng-if="!zm.skeletonMenu.researchAvailable(research)">Requires {{research.id == 124 ? 'Relic Forge · frontier 1150' : research.id == 125 ? 'Ossified Treasury · frontier 1350' : 'Soul Crucible · frontier 1500'}}.</p>
+        <button ng-if="zm.skeletonMenu.researchRank(research) < research.cap" ng-click="zm.skeletonMenu.buyResearch(research)" ng-disabled="!zm.skeletonMenu.canResearch(research)">Research · {{zm.skeletonMenu.researchPrice(research)|whole}} {{research.costType}}</button>
+        <p ng-if="zm.skeletonMenu.researchRank(research) >= research.cap">Fully researched</p>
+      </article>
+    </section>
   </div>
   <div ng-if="zm.skeletonMenu.tab == 'inventory'">
     <div ng-if="zm.skeleton().skeletons == 0" class="ranges">

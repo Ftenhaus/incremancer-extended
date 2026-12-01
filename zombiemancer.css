@@ -1461,3 +1461,33 @@ div.level-select > label {
 .release-history section h4 {
   float: none;
 }
+.champion-paths {
+  padding: 12px 16px 24px;
+}
+.champion-path-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+.champion-path, .champion-mastery, .champion-research article {
+  background: #10220f;
+  border: 1px solid #466a31;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.champion-path.chosen {
+  border-color: #e8ba32;
+  box-shadow: inset 0 0 0 1px #e8ba32;
+}
+#champ-hold .champion-paths h3, #champ-hold .champion-paths h4 {
+  float: none;
+  margin: 0 0 8px;
+  color: #ffbf26;
+}
+#champ-hold .champion-paths p {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.champion-paths button {
+  white-space: normal;
+}

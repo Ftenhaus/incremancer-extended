@@ -16,4 +16,4 @@ jobs:
         with:
           node-version: '22'
       - run: node --check dist/bundle.js
-      - run: node --test tests/balance.test.mjs
+      - run: node --test tests/*.test.mjs
