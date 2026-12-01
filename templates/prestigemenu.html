@@ -16,6 +16,10 @@
     <button ng-click="zm.showAscensionPrompt(false)">Ascend</button>
   </section>
   <p class="prestige-info">You currently have <strong>{{zm.model.persistentData.prestigePointsToSpend|whole}}</strong> prestige points to spend</p>
+  <section ng-if="zm.model.persistentData.ascensionLevel > 0">
+    <p>Unspent Ascension Points: <strong>{{zm.model.ascensionPoints()}}</strong>. Buy permanent automation in the Ascension Shop.</p>
+    <button ng-click="zm.openSidePanel('ascension')">Ascension Shop</button>
+  </section>
   <section class="legacy-shop" ng-if="zm.model.progressionLevel >= 1000">
     <h3>Legacy · {{zm.model.legacyShards()|whole}} Shards</h3>
     <p>Permanent unlocks that survive prestige and Ascension. Earn shards from challenge tiers, Deep Realms and new prestige frontier records. Repeating an old prestige record gives no extra shards.</p>
@@ -44,7 +48,7 @@
         <span class="percent" ng-style="{'width':zm.upgradePercent(upgrade) + '%'}"></span>
       </button>
       <button ng-click="upgrade.selected = !upgrade.selected" class="info  {{upgrade.selected ? 'active' : ''}}">Info</button>
-      <button ng-click="upgrade.auto = !upgrade.auto" class="info {{upgrade.auto ? 'active' : ''}}" ng-if="zm.model.autoUpgrades">{{upgrade.auto ? 'On' : 'Auto'}}</button>
+      <button ng-click="upgrade.auto = !upgrade.auto; zm.model.saveData()" class="info {{upgrade.auto ? 'active' : ''}}" ng-if="zm.model.autoUpgrades">{{upgrade.auto ? 'On' : 'Auto'}}</button>
       <p ng-show="upgrade.selected">{{upgrade.description}}</p>
       <p ng-show="upgrade.selected">Current Rank: {{zm.currentRank(upgrade)}}{{upgrade.cap != 0 ? ' / ' + upgrade.cap : ''}} - {{zm.upgradeStatInfo(upgrade)}}</p>
     </div>

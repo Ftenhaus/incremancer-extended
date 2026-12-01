@@ -13,6 +13,24 @@
     </label>
     <label ng-if="zm.model.riteCapacity === 40"><input type="checkbox" ng-model="zm.model.persistentData.reserveDeathRite" ng-change="zm.model.saveData()"> Keep 20 souls for manual use</label>
   </section>
+  <h4>Army &amp; damage · {{zm.model.combatDps|whole}} actual DPS</h4>
+  <p>Actual DPS is enemy HP removed over the last 5 real seconds, without overkill. Burning and plague are separate. Resets every battle.</p>
+  <p class="combat-scroll-hint">Swipe the table sideways to see DPS and battle totals.</p>
+  <div class="combat-table-wrap">
+    <table class="combat-table">
+      <thead><tr><th>Unit / source</th><th>Alive</th><th>Army HP</th><th>Attack</th><th>Speed</th><th>Melee DPS*</th><th>Actual DPS</th><th>Battle damage</th></tr></thead>
+      <tbody><tr ng-repeat="row in zm.model.combatRows track by row.key">
+        <th>{{row.name}}</th><td>{{row.count || '—'}}</td>
+        <td><span ng-if="row.hp !== null">{{row.hp|whole}} / {{row.maxHp|whole}}</span><span ng-if="row.hp === null">—</span></td>
+        <td>{{row.attack === null ? '—' : (row.attack|whole)}}</td>
+        <td>{{row.speed === null ? '—' : (row.speed|whole)}}</td>
+        <td>{{row.meleeDps === null ? '—' : (row.meleeDps|whole)}}</td>
+        <td>{{row.dps|whole}}</td><td>{{row.total|whole}}</td>
+      </tr></tbody>
+    </table>
+  </div>
+  <p>*Melee estimate for all living units per game second, with average crits. Attack is average base damage per unit. Harpies show assigned count and bomb damage per target; transport mode has no bombing damage.</p>
+  <details class="enemy-stats"><summary>Enemy comparison</summary><div class="combat-table-wrap">
   <table>
     <tr>
       <td></td>
@@ -52,4 +70,5 @@
       <td colspan="2" ng-if="zm.model.stats.army.show">{{zm.model.stats.army.speed|whole}}</td>
     </tr>
   </table>
+  </div></details>
 </div>

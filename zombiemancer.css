@@ -1519,3 +1519,66 @@ div.level-select > label {
 .challenges-panel > .shop-title, .prestige-panel > .shop-title {
   flex-shrink: 0;
 }
+.ascension-panel > .shop-title {
+  flex-shrink: 0;
+}
+.creature-stat-grid {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+  padding: 10px;
+  background: #10220f;
+}
+.creature-stat-grid dt {
+  font-size: .8em;
+  color: #c3cca9;
+}
+.creature-stat-grid dd {
+  margin: 3px 0 0;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+div.shop div.upgrade p.creature-stat-note {
+  font-size: .8em;
+  font-style: normal;
+}
+div.level-stats {
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  max-height: 80vh;
+  overflow-y: auto;
+  z-index: 60;
+  background: rgba(5, 24, 12, .95);
+}
+.combat-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.combat-table th, .combat-table td {
+  padding: 6px 10px;
+  white-space: nowrap;
+  border-bottom: 1px solid #45603b;
+}
+.combat-table thead th {
+  color: #ffbf26;
+}
+.level-stats > p {
+  max-width: 980px;
+  font-size: .85em;
+  line-height: 1.4;
+}
+.enemy-stats summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.ascension-panel .legacy-card h3 {
+  color: #ffbf26;
+}
+.combat-scroll-hint {
+  display: none;
+}
+@media screen and (max-width: 750px) {
+  .combat-scroll-hint { display: block; }
+}

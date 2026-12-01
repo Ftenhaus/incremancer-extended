@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
 function managerFixture() {
-  const gameModel = {progressionLevel: 1, energy: 0, constructions: {}, persistentData: {constructions: [], upgrades: [], bones: 1e15, parts: 1e15}, saveData() {}};
+  const gameModel = {progressionLevel: 1, energy: 0, constructions: {}, persistentData: {constructions: [], upgrades: [], bones: 1e15, parts: 1e15}, hasAscensionUpgrade: () => false, saveData() {}};
   const manager = vm.runInNewContext(source.slice(0, source.indexOf('const FORK_VERSION')) +
     source.slice(source.indexOf('class UpgradeManager {'), source.indexOf('class TrophyDef {')) + '\nnew UpgradeManager()', {
       GameModel: {getInstance: () => gameModel}, SpellSystem: class {}, SkeletonChampion: class {}, se: class {}

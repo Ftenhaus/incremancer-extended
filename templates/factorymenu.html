@@ -1,7 +1,7 @@
 <div class="shop" ng-if="zm.sidePanels.factory">
   <div class="shop-title">
     <h2>Factory</h2>
-    <button ng-click="zm.toggleTabAuto('factory')" ng-if="zm.model.autoUpgrades"
+    <button ng-click="zm.toggleTabAuto('factory')" ng-if="zm.model.factoryAutomationEnabled()"
       class="{{zm.isTabAutoOn('factory') ? 'active' : ''}}">{{zm.isTabAutoOn('factory') ? 'Auto On' : 'Auto Off'}}</button>
     <button ng-click="zm.closeSidePanels();">Close</button>
   </div>
@@ -23,7 +23,7 @@
         <span class="percent" ng-style="{'width':zm.upgradePercent(generator) + '%'}"></span>
       </button>
       <button ng-click="generator.selected = !generator.selected" class="info  {{generator.selected ? 'active' : ''}}">i</button>
-      <button ng-click="generator.auto = !generator.auto" class="info {{generator.auto ? 'active' : ''}}" ng-if="zm.model.autoUpgrades">{{generator.auto ? 'On' : 'Auto'}}</button>
+      <button ng-click="generator.auto = !generator.auto; zm.model.saveData()" class="info {{generator.auto ? 'active' : ''}}" ng-if="zm.model.factoryAutomationEnabled()">{{generator.auto ? 'On' : 'Auto'}}</button>
       <div class="clear"></div>
       <p ng-show="generator.selected">{{generator.description}}</p>
       <p ng-show="generator.selected">Owned: {{zm.currentRank(generator)}} - Producing {{zm.currentRank(generator) * generator.produces|decimal}} parts every {{generator.time}} seconds</p>
@@ -36,6 +36,16 @@
       <h4>{{creature.name}} Level:{{creature.level}}</h4>
       <h4 class="cost">{{zm.factory.creaturePrice(creature)|whole}} parts</h4>
       <div class="clear"></div>
+      <dl class="creature-stat-grid">
+        <div><dt>HP</dt><dd>{{zm.factory.creatureOverview(creature).health|whole}}</dd></div>
+        <div><dt>Attack</dt><dd>{{zm.factory.creatureOverview(creature).damage|whole}}</dd></div>
+        <div><dt>Attack interval</dt><dd>{{zm.factory.creatureOverview(creature).interval|decimal}} game s</dd></div>
+        <div><dt>Melee DPS</dt><dd>{{zm.factory.creatureOverview(creature).meleeDps|whole}}</dd></div>
+        <div><dt>Move speed</dt><dd>{{creature.speed|whole}}</dd></div>
+        <div><dt>Alive</dt><dd>{{zm.factory.creatureOverview(creature).count}}</dd></div>
+      </dl>
+      <p class="creature-stat-note">Stats for the next spawn. Melee DPS is per game second, with average crits; abilities and burning are extra.</p>
+      <p ng-if="zm.factory.creatureOverview(creature).count">Living army HP: {{zm.factory.creatureOverview(creature).currentHp|whole}} / {{zm.factory.creatureOverview(creature).maxHp|whole}} · Actual DPS: {{zm.factory.creatureOverview(creature).dps|whole}} / real s</p>
       <button ng-click="zm.factory.buyCreature(creature);" ng-disabled="!zm.factory.canBuildCreature(creature)">{{zm.factory.creatureButtonText(creature)}}
         <span class="percent" ng-style="{'width':zm.factory.creaturePercent(creature) + '%'}"></span>
       </button>
@@ -57,7 +67,7 @@
         <span class="percent" ng-style="{'width':zm.factory.creatureLevelPercent(creature) + '%'}"></span>
       </button>
       <button ng-click="creature.selected = !creature.selected" class="info  {{creature.selected ? 'active' : ''}}">i</button>
-      <button ng-click="creature.autoLevel = !creature.autoLevel" class="info {{creature.autoLevel ? 'active' : ''}}" ng-if="zm.model.autoUpgrades">{{creature.autoLevel ? 'On' : 'Auto'}}</button>
+      <button ng-click="creature.autoLevel = !creature.autoLevel; zm.model.saveData()" class="info {{creature.autoLevel ? 'active' : ''}}" ng-if="zm.model.factoryAutomationEnabled()">{{creature.autoLevel ? 'On' : 'Auto'}}</button>
       <table style="width:100%;margin-top:5px;text-align: left;" ng-show="creature.selected">
         <tr>
           <th colspan="2">Current Level: {{creature.level}}</th>

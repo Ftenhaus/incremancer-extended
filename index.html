@@ -33,8 +33,8 @@
     <script src="js/lz-string.min.js"></script>
     <script src="js/pixi-legacy.min.js"></script>
     <script src="js/angular.min.js"></script>
-    <script src="dist/bundle.js?v=v1.7.0"></script>
-    <link rel="stylesheet" type="text/css" href="zombiemancer.css?v=v1.7.0">
+    <script src="dist/bundle.js?v=v1.8.0"></script>
+    <link rel="stylesheet" type="text/css" href="zombiemancer.css?v=v1.8.0">
     <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon"/>
   </head>
   <body ng-controller="ZombieController as zm">
@@ -106,6 +106,7 @@
         <button ng-click="zm.openSidePanel('runesmith');" ng-if="zm.model.constructions.runesmith" class="{{zm.sidePanels.runesmith ? 'active' : ''}}{{zm.canShatter() ? 'shatter' : ''}}">Runesmith</button>
         <button ng-click="zm.openSidePanel('prestige');" ng-if="zm.isShowPrestige()" class="{{zm.sidePanels.prestige ? 'active' : ''}}" id="prestige-button"><div id="prestige-bg"></div>Prestige</button>
         <button ng-click="zm.openSidePanel('challenges')" ng-if="zm.model.progressionLevel >= 1000" class="{{zm.sidePanels.challenges ? 'active' : ''}}">Challenges</button>
+        <button ng-click="zm.openSidePanel('ascension')" ng-if="zm.model.progressionLevel >= 2500 || zm.model.persistentData.ascensionLevel > 0" class="{{zm.sidePanels.ascension ? 'active' : ''}}">Ascension</button>
         <button ng-click="zm.openSidePanel('options');" class="{{zm.sidePanels.options ? 'active' : ''}}">Options</button>
         <button ng-click="zm.levelSelect.show()" class="{{zm.levelSelect.shown ? 'active' : ''}}" ng-if="zm.levelSelect.showButton()">Level Select</button>
     </div>
@@ -126,6 +127,7 @@
     <champions-hold-menu></champions-hold-menu>
     <prestige-menu></prestige-menu>
     <challenges-menu></challenges-menu>
+    <ascension-menu></ascension-menu>
     <options-menu></options-menu>
     <level-select></level-select>
     <level-stats></level-stats>

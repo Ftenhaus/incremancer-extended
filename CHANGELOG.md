@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 — Combat stats and Ascension Shop
+
+- Factory → Creatures now always shows HP, attack, movement speed, melee attack interval and estimated melee DPS. Living golems also show current army HP and measured damage per real second.
+- Stats gains an army table with live counts, remaining HP, attack values, estimated melee output, effective five-second DPS and total battle damage for zombies, champions, elemental golems, harpies and the Shepherd. Overkill is excluded; burning and plague have separate rows. The meter resets each battle and is never saved.
+- Ascension Shop grants one point per completed Ascension, including previous Ascensions. Spend one point each on Eternal Auto Shop, Eternal Construction or Eternal Factory to keep those automations and their selected settings through resets and reloads. Factory automation can be unlocked independently of shop automation.
+- Permanent Auto Shop remembers capped selections. Permanent Construction waits for future projects. Factory auto-build waits until its building is rebuilt, and resets clear saved/in-progress golems rather than carrying paid units into a fresh run.
+
 ## 1.7.0 — Challenges and Legacy
 
 - Three challenge ladders begin at frontiers 2500, 2750 and 3000. Each has five tiers, stronger battle penalties, substantial level-scaled prestige rewards, Legacy Shards and permanent combat bonuses. Attempts restart one frontier battle; they do not reset your run.

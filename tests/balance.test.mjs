@@ -10,7 +10,7 @@ test('factory creature automation toggles independently of level automation and 
     const creatures = [{id: 0, autobuild: 2, autoLevel}, {id: 1, autobuild: 5, autoLevel}];
     const controller = {
       factoryTab: 'creatures', upgrades: creatures,
-      model: {creatureLimit: 10, persistentData: {creatureAutobuild: [2, 5]}}
+      model: {creatureLimit: 10, persistentData: {creatureAutobuild: [2, 5]}, saveData() {}}
     };
     controller.isTabAutoOn = panel => isOn(controller, panel);
     for (const target of [0, 10, 0]) {
@@ -30,7 +30,7 @@ test('factory tab automation reads only the setting belonging to the active tab'
   const toggle = extract('c.toggleTabAuto = function(panel)', 'c,panel');
   const isOn = extract('c.isTabAutoOn = function(panel)', 'c,panel');
   for (const [factoryTab, field, other] of [['parts', 'auto', 'autoLevel'], ['level', 'autoLevel', 'auto']]) {
-    const controller = {factoryTab, upgrades: [{[field]: false, [other]: true, autobuild: 4}]};
+    const controller = {factoryTab, upgrades: [{[field]: false, [other]: true, autobuild: 4}], model: {saveData() {}}};
     controller.isTabAutoOn = panel => isOn(controller, panel);
     for (const expected of [true, false]) {
       toggle(controller, 'factory');

@@ -57,13 +57,23 @@ const LEGACY_UPGRADES = Object.freeze([
   {id: "battleMemory", name: "Battle Memory", cost: 10, description: "Keep Martial Drills, Soul Resonance and Swift Rituals after prestige. Rebuild their buildings to activate them. Ascension still resets research."},
   {id: "riftHeart", name: "Rift Heart", cost: 12, description: "Double each Deep Realm clear's permanent bonuses from 10% to 20%. Applies to previous clears too."}
 ]);
+const ASCENSION_UPGRADES = Object.freeze([
+  {id: "autoShop", name: "Eternal Auto Shop", cost: 1, description: "Keep Auto Shop unlocked through prestige and Ascension. Remember selected shop and prestige upgrades, including capped selections."},
+  {id: "autoConstruction", name: "Eternal Construction", cost: 1, description: "Keep Auto Construction unlocked and remember its on/off setting through resets. Enabled automation waits for future building unlocks."},
+  {id: "autoFactory", name: "Eternal Factory", cost: 1, description: "Permanently unlock factory automation and retain generator, creature leveling and auto-build selections. Factory buildings and resources are still required."}
+]);
+const COMBAT_GROUPS = Object.freeze([
+  ["zombies", "Zombies"], ["skeleton", "Skeletons"], ["golem1", "Earth Golems"], ["golem2", "Air Golems"],
+  ["golem3", "Fire Golems"], ["golem4", "Water Golems"], ["harpies", "Harpies"], ["shepherd", "Soul Shepherd"],
+  ["burn", "Burning"], ["plague", "Plague"], ["other", "Spells / other"]
+]);
 function endgameCount(value, cap = 1e6) {
   return Number.isFinite(value) ? Math.min(cap, Math.max(0, Math.floor(value))) : 0;
 }
 function endgamePrestigeReward(level, fraction) {
   return Math.max(25, Math.round(level * (level + 1) / 2 * fraction));
 }
-const FORK_VERSION = "v1.7.0";
+const FORK_VERSION = "v1.8.0";
 const FORK_VERSION_DATE = "2026-12-01";
 console.log("[Incremancer Extended] " + FORK_VERSION + " (" + FORK_VERSION_DATE + ")");
 var Incremancer;
@@ -1026,8 +1036,12 @@ var Incremancer;
       ae.instance = this
     }
     update(e) {
+      if (!this.gameModel.constructions.monsterFactory) {
+        for (const creature of this.creatures) creature.building = false;
+        return;
+      }
       const t = (new Ue).creatureCount;
-      for (let s = 0; s < this.creatures.length; s++) this.creatures[s].building ? (this.creatures[s].timeLeft -= e, this.creatures[s].timeLeft < 0 && (this.spawnCreature(this.creatures[s]), this.creatures[s].building = !1)) : void 0 !== t[this.creatures[s].type] && t[this.creatures[s].type] < this.creatures[s].autobuild && this.startBuilding(this.creatures[s]), this.gameModel.persistentData.creatureLevels[this.creatures[s].id] && (this.creatures[s].level = this.gameModel.persistentData.creatureLevels[this.creatures[s].id])
+      for (let s = 0; s < this.creatures.length; s++) this.creatures[s].building ? (this.creatures[s].timeLeft -= e, this.creatures[s].timeLeft < 0 && (this.spawnCreature(this.creatures[s]), this.creatures[s].building = !1)) : this.gameModel.constructions.monsterFactory && void 0 !== t[this.creatures[s].type] && t[this.creatures[s].type] < this.creatures[s].autobuild && this.startBuilding(this.creatures[s]), this.gameModel.persistentData.creatureLevels[this.creatures[s].id] && (this.creatures[s].level = this.gameModel.persistentData.creatureLevels[this.creatures[s].id])
     }
     refundParts(e, t) {
       this.gameModel.persistentData.parts += e.price * t
@@ -1376,8 +1390,8 @@ var Incremancer;
         this.plagueDmgReduction = 1,
         this.creatureLimit = 1,
         this.runicSyphon.percentage = 0,
-        this.autoconstructionUnlocked = !1,
-        this.autoUpgrades = !1,
+        this.autoconstructionUnlocked = this.hasAscensionUpgrade("autoConstruction"),
+        this.autoUpgrades = this.hasAscensionUpgrade("autoShop"),
         this.graveyardHealthMod = 1,
         this.bulletproofChance = 0,
         this.gigazombies = !1,
@@ -1609,7 +1623,7 @@ var Incremancer;
         if (distance <= step) {
           const reap = this.hasSoulMemory("hunter") && shot.empowered && target.health <= target.maxHealth * 0.2;
           const damage = reap ? target.health : this.zombieDamage * 2 + (shot.empowered ? target.maxHealth * 0.08 : 0);
-          this.humans.damageHuman(target, Math.min(target.health, damage));
+          this.humans.damageHuman(target, Math.min(target.health, damage), "shepherd");
           return false;
         }
         shot.x += dx * step / distance;
@@ -1700,6 +1714,63 @@ var Incremancer;
     }
     get challenges() { return ENDGAME_CHALLENGES; }
     get legacyUpgrades() { return LEGACY_UPGRADES; }
+    get ascensionUpgrades() { return ASCENSION_UPGRADES; }
+    hasAscensionUpgrade(id) {
+      return Boolean(ASCENSION_UPGRADES.some(upgrade => upgrade.id === id) && this.persistentData.ascensionUpgrades?.[id]);
+    }
+    ascensionPoints() {
+      const spent = ASCENSION_UPGRADES.reduce((sum, upgrade) => sum + (this.hasAscensionUpgrade(upgrade.id) ? upgrade.cost : 0), 0);
+      return Math.max(0, endgameCount(this.persistentData.ascensionLevel) - spent);
+    }
+    canBuyAscension(id) {
+      const upgrade = ASCENSION_UPGRADES.find(entry => entry.id === id);
+      return Boolean(upgrade && !this.hasAscensionUpgrade(id) && this.ascensionPoints() >= upgrade.cost);
+    }
+    buyAscension(id) {
+      if (!this.canBuyAscension(id)) return false;
+      this.persistentData.ascensionUpgrades = {...this.persistentData.ascensionUpgrades, [id]: true};
+      this.captureAscensionAutomation();
+      this.upgrades.applyUpgrades();
+      this.restoreAscensionAutomation();
+      this.saveData();
+      return true;
+    }
+    factoryAutomationEnabled() {
+      return this.autoUpgrades || this.hasAscensionUpgrade("autoFactory");
+    }
+    captureAscensionAutomation() {
+      const settings = {...this.persistentData.ascensionAutomation};
+      if (this.hasAscensionUpgrade("autoShop") && this.upgrades?.upgrades && this.upgrades.prestigeUpgrades) {
+        settings.shop = this.upgrades.upgrades.filter(row => row.auto).map(row => row.id);
+        settings.prestige = this.upgrades.prestigeUpgrades.filter(row => row.auto).map(row => row.id);
+      }
+      if (this.hasAscensionUpgrade("autoConstruction")) settings.construction = Boolean(this.autoconstruction);
+      if (this.hasAscensionUpgrade("autoFactory") && this.partFactory?.generators && this.creatureFactory?.creatures) {
+        settings.generators = this.partFactory.generators.filter(row => row.auto).map(row => row.id);
+        settings.creatures = this.creatureFactory.creatures.map(row => ({id: row.id, level: Boolean(row.autoLevel), build: endgameCount(row.autobuild)}));
+      }
+      if (Object.keys(settings).length) this.persistentData.ascensionAutomation = settings;
+    }
+    restoreAscensionAutomation() {
+      const settings = this.persistentData.ascensionAutomation;
+      if (!settings) return;
+      if (this.hasAscensionUpgrade("autoShop")) {
+        for (const [rows, selected] of [[this.upgrades?.upgrades, settings.shop], [this.upgrades?.prestigeUpgrades, settings.prestige]])
+          if (Array.isArray(selected)) for (const row of rows || []) row.auto = selected.includes(row.id);
+      }
+      if (this.hasAscensionUpgrade("autoConstruction") && typeof settings.construction === "boolean") this.autoconstruction = settings.construction;
+      if (this.hasAscensionUpgrade("autoFactory")) {
+        this.persistentData.creatureAutobuild ||= [];
+        if (Array.isArray(settings.generators)) for (const row of this.partFactory?.generators || []) row.auto = settings.generators.includes(row.id);
+        if (Array.isArray(settings.creatures)) for (const creature of this.creatureFactory?.creatures || []) {
+          const saved = settings.creatures.find(row => row.id === creature.id);
+          if (!saved) continue;
+          creature.autoLevel = Boolean(saved.level);
+          creature.autobuild = Math.min(endgameCount(saved.build), this.creatureLimit || 1);
+          this.persistentData.creatureAutobuild[creature.id] = creature.autobuild;
+        }
+      }
+    }
     runFrontier() {
       return Math.max(this.persistentData.levelUnlocked || 1, (this.persistentData.levelsCompleted || []).reduce((best, level) => Math.max(best, endgameCount(level)), 0) + 1);
     }
@@ -1881,11 +1952,13 @@ var Incremancer;
     }
     setupLevel() {
       this.resetMilestonePrompt();
+      this.resetDamageMeter();
       if (this.persistentData.challengeRun?.level !== this.level) delete this.persistentData.challengeRun;
       if (this.persistentData.realmTrial !== this.level) delete this.persistentData.realmTrial;
       this.endLevelTimer = this.endLevelDelay, N(), this.particles.initialize(), this.humans.populate(), this.zombies.populate(), this.graveyard.initialize(), setTimeout(Z, 10), this.upgrades.applyUpgrades(), this.upgrades.updateRuneEffects(), this.partFactory.applyGenerators(), this.creatures.populate(), this.skeleton.populate(), function(){const spells = new SpellSystem; spells.spells.forEach(s => { if (s.active) { s.end(); spells.applySpellBuffEnd(s, this); s.start(); spells.applySpellBuffStart(s, this); } })}.call(this), this.addStartLevelResources(), this.populateStats(), SpiderCollector.instance && (SpiderCollector.instance.spiderTotalBones = 0, SpiderCollector.instance.spiderTotalParts = 0), this.chatLog.forEach(function(m) { m.count = 1 })
       this.riteSouls = this.constructions.funeraryUrn && this.riteCapacity ? 5 : 0;
       this.resetShepherd();
+      this.restoreAscensionAutomation();
     }
     populateStats() {
       this.stats = {
@@ -1919,9 +1992,96 @@ var Incremancer;
         }
       }
     }
+    resetDamageMeter(now = Date.now()) {
+      this.damageStartedAt = now;
+      this.damageSamples = [];
+      this.damageTotals = Object.fromEntries(COMBAT_GROUPS.map(([key]) => [key, 0]));
+      this.combatRows = [];
+      this.combatDps = 0;
+      this.lastCombatStatsAt = null;
+    }
+    damageGroup(source) {
+      const key = typeof source === "string" ? source : source?.flags?.golem ? "golem" + source.creatureType : source?.combatGroup;
+      return COMBAT_GROUPS.some(([group]) => group === key) ? key : "other";
+    }
+    recordDamage(source, amount, now = Date.now()) {
+      if (!Number.isFinite(amount) || amount <= 0) return;
+      if (!this.damageSamples || now < this.damageStartedAt) this.resetDamageMeter(now);
+      const key = this.damageGroup(source);
+      const time = Math.floor(now / 100) * 100;
+      let sample = this.damageSamples.at(-1);
+      if (!sample || sample.time !== time) {
+        sample = {time, damage: {}};
+        this.damageSamples.push(sample);
+      }
+      sample.damage[key] = (sample.damage[key] || 0) + amount;
+      this.damageTotals[key] += amount;
+      this.pruneDamageSamples(now);
+    }
+    pruneDamageSamples(now) {
+      const cutoff = (Math.floor(now / 100) - 50) * 100;
+      while (this.damageSamples.length && this.damageSamples[0].time <= cutoff) this.damageSamples.shift();
+    }
+    damageRates(now = Date.now()) {
+      if (!this.damageSamples) this.resetDamageMeter(now);
+      this.pruneDamageSamples(now);
+      const seconds = Math.max(.1, Math.min(5, (now - this.damageStartedAt) / 1000));
+      const damage = Object.fromEntries(COMBAT_GROUPS.map(([key]) => [key, 0]));
+      for (const sample of this.damageSamples) for (const [key, amount] of Object.entries(sample.damage)) damage[key] += amount;
+      return Object.fromEntries(COMBAT_GROUPS.map(([key]) => [key, damage[key] / seconds]));
+    }
+    meleeInterval(base = 3, burning = false) {
+      const factor = (this.runeEffects?.attackSpeed ?? 1) * (this.ShockPCMod ?? 1) * (burning ? this.burningSpeedMod ?? 1 : 1);
+      return base / factor;
+    }
+    expectedCriticalDamage() {
+      const chance = Math.min(1, Math.max(0, this.runeEffects?.critChance || 0));
+      return Math.max(0, 1 + chance * ((this.runeEffects?.critDamage || 0) - 1));
+    }
+    creatureOverview(creature) {
+      const stats = this.creatureFactory.statsAtLevel(creature, creature.level);
+      const interval = this.meleeInterval(this.creatures?.attackSpeed || 3);
+      const live = (this.combatRows || []).find(row => row.key === "golem" + creature.type);
+      return {...stats, speed: creature.speed, interval, meleeDps: stats.damage / interval * this.expectedCriticalDamage(),
+        count: live?.count || 0, currentHp: live?.hp || 0, maxHp: live?.maxHp || 0, dps: live?.dps || 0};
+    }
+    updateCombatStats(now = Date.now()) {
+      if (this.lastCombatStatsAt !== null && this.lastCombatStatsAt !== undefined && now - this.lastCombatStatsAt < 100) return;
+      const rates = this.damageRates(now);
+      const groups = Object.fromEntries(COMBAT_GROUPS.map(([key]) => [key, []]));
+      for (const unit of [...(this.zombies?.zombies || []), ...(this.skeleton?.skeletons || []), ...(this.creatures?.creatures || [])]) {
+        if (unit.flags.dead || unit.visible === false) continue;
+        groups[this.damageGroup(unit)].push(unit);
+      }
+      const critical = this.expectedCriticalDamage();
+      this.combatRows = COMBAT_GROUPS.map(([key, name]) => {
+        const units = groups[key];
+        const row = {key, name, count: units.length, hp: null, maxHp: null, attack: null, speed: null, meleeDps: null,
+          dps: rates[key], total: this.damageTotals[key]};
+        if (units.length) {
+          row.hp = units.reduce((sum, unit) => sum + Math.max(0, unit.health), 0);
+          row.maxHp = units.reduce((sum, unit) => sum + unit.maxHealth, 0);
+          const hit = unit => key === "zombies" ? this.zombieDamage * (unit.mod || 1) : unit.attackDamage;
+          row.attack = units.reduce((sum, unit) => sum + hit(unit), 0) / units.length;
+          const baseInterval = key === "zombies" ? this.zombies.attackSpeed : key === "skeleton" ? this.skeleton.attackSpeed : this.creatures.attackSpeed;
+          row.meleeDps = units.reduce((sum, unit) => sum + hit(unit) * critical / this.meleeInterval(baseInterval ?? 3, unit.flags.burning), 0);
+          row.speed = units.reduce((sum, unit) => sum + (key === "zombies" ? this.zombieSpeed : unit.maxSpeed || 0), 0) / units.length;
+        }
+        if (key === "harpies") {
+          row.count = this.persistentData.harpies || 0;
+          row.attack = this.zombieHarpies ? 0 : .2 * this.zombieHealth;
+          row.speed = this.harpySpeed;
+        }
+        if (key === "shepherd") { row.count = this.shepherd ? 1 : 0; row.attack = 2 * this.zombieDamage; }
+        return row;
+      }).filter(row => row.key === "zombies" || row.count > 0 || row.total > 0);
+      this.combatDps = Object.values(rates).reduce((sum, rate) => sum + rate, 0);
+      this.lastCombatStatsAt = now;
+    }
     updateStats() {
       this.stats && (this.stats.zombie.health = this.zombieHealth, this.stats.zombie.damage = this.zombieDamage, this.stats.zombie.speed = this.zombieSpeed, this.stats.zombie.count = this.zombieCount, this.stats.skeleton.health = 10 * this.zombieHealth * (this.skeleton.activeChampionProfile?.health || 1), this.stats.skeleton.damage = 10 * this.zombieDamage * (this.skeleton.activeChampionProfile?.damage || 1), this.stats.skeleton.speed = this.skeleton.moveSpeed);
       const now = Date.now() / 1e3;
+      this.updateCombatStats(now * 1000);
       this.partsHistory.push({ time: now, total: this.partsGenerated });
       while (this.partsHistory.length > 1 && this.partsHistory[0].time < now - 5) this.partsHistory.shift();
       if (this.partsHistory.length >= 2) { const first = this.partsHistory[0],
@@ -1945,8 +2105,9 @@ var Incremancer;
     }
     prestige() {
       if (this.persistentData.prestigePointsEarned > 0) {
+        this.captureAscensionAutomation();
         this.recordLegacyPrestige();
-        this.persistentData.levelUnlocked = 1, this.persistentData.autoUpgrades = [], this.persistentData.blood = 0, this.persistentData.brains = 0, this.persistentData.bones = 0, this.persistentData.parts = 0, this.persistentData.generators = [], this.persistentData.bonesTotal = 0, this.persistentData.upgrades = this.persistentData.upgrades.filter(e => e.costType == this.upgrades.costs.prestigePoints || this.hasLegacyUpgrade("battleMemory") && [124, 125, 126].includes(e.id)), this.persistentData.constructions = [], this.persistentData.boneCollectors = 0, this.persistentData.currentConstruction = !1, this.persistentData.harpies = 0, this.persistentData.spiders = 0, this.persistentData.graveyardZombies = 1, this.persistentData.prestigePointsToSpend += this.persistentData.prestigePointsEarned, this.persistentData.prestigePointsEarned = 0, this.persistentData.runes = { life: { blood: 0, brains: 0, bones: 0 }, death: { blood: 0, brains: 0, bones: 0 } }, this.persistentData.vipEscaped = [], this.persistentData.creatureLevels = [], this.persistentData.creatureAutobuild = [], this.persistentData.levelsCompleted = [], this.persistentData.runeshatter = 0, this.persistentData.activeSpellBuffs = [], this.zombiesInCages = 0, this.autoconstruction = !1, this.levelResourcesAdded = !1, this.gigazombies = !1, this.runeEffects = {
+        this.persistentData.levelUnlocked = 1, this.persistentData.autoUpgrades = [], this.persistentData.blood = 0, this.persistentData.brains = 0, this.persistentData.bones = 0, this.persistentData.parts = 0, this.persistentData.generators = [], this.persistentData.bonesTotal = 0, this.persistentData.upgrades = this.persistentData.upgrades.filter(e => e.costType == this.upgrades.costs.prestigePoints || this.hasLegacyUpgrade("battleMemory") && [124, 125, 126].includes(e.id)), this.persistentData.constructions = [], this.persistentData.boneCollectors = 0, this.persistentData.currentConstruction = !1, this.persistentData.harpies = 0, this.persistentData.spiders = 0, this.persistentData.graveyardZombies = 1, this.persistentData.prestigePointsToSpend += this.persistentData.prestigePointsEarned, this.persistentData.prestigePointsEarned = 0, this.persistentData.runes = { life: { blood: 0, brains: 0, bones: 0 }, death: { blood: 0, brains: 0, bones: 0 } }, this.persistentData.vipEscaped = [], this.persistentData.creatureLevels = [], this.persistentData.creatureAutobuild = [], this.persistentData.savedCreatures = [], this.persistentData.levelsCompleted = [], this.persistentData.runeshatter = 0, this.persistentData.activeSpellBuffs = [], this.zombiesInCages = 0, this.autoconstruction = !1, this.levelResourcesAdded = !1, this.gigazombies = !1, this.runeEffects = {
           attackSpeed: 1,
           critChance: 0,
           critDamage: 0,
@@ -1958,8 +2119,9 @@ var Incremancer;
     }
     ascend() {
       if (!this.canAscend()) return false;
+      this.captureAscensionAutomation();
       this.persistentData.ascensionLevel = (this.persistentData.ascensionLevel || 0) + 1;
-      this.persistentData.levelUnlocked = 1, this.persistentData.autoUpgrades = [], this.persistentData.blood = 0, this.persistentData.brains = 0, this.persistentData.bones = 0, this.persistentData.parts = 0, this.persistentData.generators = [], this.persistentData.bonesTotal = 0, this.persistentData.upgrades = [], this.persistentData.constructions = [], this.persistentData.boneCollectors = 0, this.persistentData.currentConstruction = !1, this.persistentData.harpies = 0, this.persistentData.spiders = 0, this.persistentData.graveyardZombies = 1, this.persistentData.prestigePointsToSpend = 0, this.persistentData.prestigePointsEarned = 0, this.persistentData.runes = { life: { blood: 0, brains: 0, bones: 0 }, death: { blood: 0, brains: 0, bones: 0 } }, this.persistentData.vipEscaped = [], this.persistentData.creatureLevels = [], this.persistentData.creatureAutobuild = [], this.persistentData.levelsCompleted = [], this.persistentData.runeshatter = 0, this.persistentData.activeSpellBuffs = [], this.persistentData.trophies = [], this.persistentData.rememberedMinions = null, this.zombiesInCages = 0, this.autoconstruction = !1, this.levelResourcesAdded = !1, this.gigazombies = !1, this.runeEffects = {
+      this.persistentData.levelUnlocked = 1, this.persistentData.autoUpgrades = [], this.persistentData.blood = 0, this.persistentData.brains = 0, this.persistentData.bones = 0, this.persistentData.parts = 0, this.persistentData.generators = [], this.persistentData.bonesTotal = 0, this.persistentData.upgrades = [], this.persistentData.constructions = [], this.persistentData.boneCollectors = 0, this.persistentData.currentConstruction = !1, this.persistentData.harpies = 0, this.persistentData.spiders = 0, this.persistentData.graveyardZombies = 1, this.persistentData.prestigePointsToSpend = 0, this.persistentData.prestigePointsEarned = 0, this.persistentData.runes = { life: { blood: 0, brains: 0, bones: 0 }, death: { blood: 0, brains: 0, bones: 0 } }, this.persistentData.vipEscaped = [], this.persistentData.creatureLevels = [], this.persistentData.creatureAutobuild = [], this.persistentData.savedCreatures = [], this.persistentData.levelsCompleted = [], this.persistentData.runeshatter = 0, this.persistentData.activeSpellBuffs = [], this.persistentData.trophies = [], this.persistentData.rememberedMinions = null, this.zombiesInCages = 0, this.autoconstruction = !1, this.levelResourcesAdded = !1, this.gigazombies = !1, this.runeEffects = {
         attackSpeed: 1,
         critChance: 0,
         critDamage: 0,
@@ -1970,6 +2132,7 @@ var Incremancer;
     }
     //o
     saveData() {
+      this.captureAscensionAutomation();
       this.persistentData.dateOfSave = Date.now();
       try {
         localStorage.setItem(this.storageName, JSON.stringify(this.persistentData)), localStorage.setItem(this.skeleton.storageName, JSON.stringify(this.skeleton.persistent)), localStorage.setItem(this.skeleton.talentsStorageName, JSON.stringify(this.skeleton.talents))
@@ -2055,7 +2218,8 @@ var Incremancer;
       }
     }
     updatePersistentData() {
-      this.persistentData.constructions || (this.persistentData.constructions = []), this.persistentData.generators || (this.persistentData.generators = []), this.persistentData.parts || (this.persistentData.parts = 0), this.persistentData.creatureLevels || (this.persistentData.creatureLevels = []), this.persistentData.creatureAutobuild || (this.persistentData.creatureAutobuild = []), this.persistentData.savedCreatures || (this.persistentData.savedCreatures = []), this.persistentData.levelsCompleted || (this.persistentData.levelsCompleted = []), this.persistentData.saveCreated || (this.persistentData.saveCreated = Date.now()), void 0 === this.persistentData.particles && (this.persistentData.particles = !0), this.persistentData.runeshatter || (this.persistentData.runeshatter = 0), this.creatureFactory.updateAutoBuild()
+      this.persistentData.constructions || (this.persistentData.constructions = []), this.persistentData.generators || (this.persistentData.generators = []), this.persistentData.parts || (this.persistentData.parts = 0), this.persistentData.creatureLevels || (this.persistentData.creatureLevels = []), this.persistentData.creatureAutobuild || (this.persistentData.creatureAutobuild = []), this.persistentData.savedCreatures || (this.persistentData.savedCreatures = []), this.persistentData.levelsCompleted || (this.persistentData.levelsCompleted = []), this.persistentData.saveCreated || (this.persistentData.saveCreated = Date.now()), void 0 === this.persistentData.particles && (this.persistentData.particles = !0), this.persistentData.runeshatter || (this.persistentData.runeshatter = 0), this.creatureFactory.updateAutoBuild();
+      this.restoreAscensionAutomation();
     }
     sendMessage(e, t) {
       const idx = this.chatLog.findIndex(m => m.text === e && m.cls === (t || ""));
@@ -3148,12 +3312,14 @@ var Incremancer;
       return extendedBulkQuote(e.basePrice, e.multiplier, this.currentRank(e), this.gameModel.persistentData.ascensionLevel, Infinity, t).total
     }
     canAffordUpgrade(e) {
+      if (e.type === this.types.autoshop && this.gameModel.hasAscensionUpgrade("autoShop") ||
+          e.type === this.types.autoconstruction && this.gameModel.hasAscensionUpgrade("autoConstruction")) return false;
       if (e.type == this.types.golemTalents) {
-        if (e.cap > 0 && this.currentRank(e) >= e.cap) return e.auto = !1, !1;
+        if (e.cap > 0 && this.currentRank(e) >= e.cap) return e.auto = this.gameModel.hasAscensionUpgrade("autoShop") ? e.auto : !1, !1;
         return this.gameModel.persistentData.parts >= this.upgradePrice(e) && this.gameModel.persistentData.bones >= 1e8 && this.gameModel.persistentData.brains >= 1e8
       }
       if (e.cap > 0 && this.currentRank(e) >= e.cap) {
-        return e.auto = !1, !1;
+        return e.auto = this.gameModel.hasAscensionUpgrade("autoShop") ? e.auto : !1, !1;
       }
       if (e.type == this.types.strapem) {
         if (this.gameModel.zombieCost * 10 > this.gameModel.energyMax) return !1;
@@ -3275,9 +3441,11 @@ var Incremancer;
       }
     }
     updateAutoUpgrades() {
-      if (this.gameModel.autoUpgrades) {
-        this.buySelectedUpgrades(this.upgrades);
-        this.buySelectedUpgrades(this.prestigeUpgrades);
+      if (this.gameModel.factoryAutomationEnabled()) {
+        if (this.gameModel.autoUpgrades) {
+          this.buySelectedUpgrades(this.upgrades);
+          this.buySelectedUpgrades(this.prestigeUpgrades);
+        }
         if (this.gameModel.constructions.factory)
           for (let e = 0; e < this.partFactory.generators.length; e++) this.partFactory.generators[e].auto && this.partFactory.purchaseGenerator(this.partFactory.generators[e], !1);
         if (this.gameModel.constructions.monsterFactory) {
@@ -3303,7 +3471,10 @@ var Incremancer;
         if (this.gameModel.persistentData.currentConstruction) this.constructionTickTimer -= e, this.constructionTickTimer < 0 && (this.constructionTickTimer = 1, this.consumeResources(this.gameModel.persistentData.currentConstruction.costPerTick) ? (this.gameModel.persistentData.currentConstruction.state = this.constructionStates.building, this.gameModel.persistentData.currentConstruction.timeRemaining -= 1, this.gameModel.persistentData.currentConstruction.timeRemaining <= 0 && this.completeConstruction()) : this.gameModel.persistentData.currentConstruction.state = this.constructionStates.autoPaused);
         else if (this.gameModel.autoconstruction) {
         const e = this.getAvailableConstructions();
-        if (!e || 0 == e.length) return void(this.gameModel.autoconstruction = !1);
+        if (!e || 0 == e.length) {
+          if (!this.gameModel.hasAscensionUpgrade("autoConstruction")) this.gameModel.autoconstruction = false;
+          return;
+        }
         let t = null,
           s = 0;
         for (let i = 0; i < e.length; i++) {
@@ -3580,7 +3751,8 @@ var Incremancer;
     randomSecondsToStand() {
       return this.minSecondsTostand + Math.random() * (this.maxSecondsToStand - this.minSecondsTostand)
     }
-    damageHuman(e, t) {
+    damageHuman(e, t, source = null) {
+      if (!e.flags.dead && Number.isFinite(t) && t > 0) this.gameModel.recordDamage(source, Math.min(Math.max(0, e.health), t));
       this.gameModel.addBlood(Math.round(t / 3)), e.health -= t, e.timer.scan = 0, e.flags.tank ? this.fragments.newPart(e.x, e.y - 18, 8086798) : (this.blood.newSplatter(e.x, e.y), e.speedMod = Math.max(Math.min(1, e.health / e.maxHealth), .25)), e.health <= 0 && !e.flags.dead && (this.bones.newBones(e.x, e.y), PartsPiles.instance && PartsPiles.instance.newPartsDrop(e.x, e.y, e.maxHealth), e.flags.dead = !0, this.gameModel.riteCapacity && (this.gameModel.riteSouls = Math.min(this.gameModel.riteCapacity, this.gameModel.riteSouls + 1)), this.gameModel.shepherd && (this.gameModel.shepherd.souls = Math.min(5, this.gameModel.shepherd.souls + 1)), this.gameModel.addBrains(1), this.skeleton.addXp(this.gameModel.level), this.skeleton.testForLoot(), e.flags.tank ? (this.blasts.newDroneBlast(e.x, e.y - 5), this.fragments.newFragmentExplosion(e.x, e.y - 5, 8086798), e.visible = !1) : e.textures = e.deadTexture, e.flags.vip && (this.vipText.visible = !1, this.trophies.trophyAquired(this.gameModel.level), setTimeout((() => {
         this.vipEscaping = !1
       }), 2e3), this.gameModel.trophyHuntMode && setTimeout((() => {
@@ -3588,7 +3760,7 @@ var Incremancer;
       }), 500))), this.army.assaultStarted || Math.random() > .9 && this.gameModel.isBossStage(this.gameModel.level) && (this.army.assaultStarted = !0, this.gameModel.sendMessage("The assault has begun!", "chat-warning"))
     }
     updateBurns(e, t) {
-      e.timer.burnTick -= t, e.timer.smoke -= t, e.timer.smoke < 0 && (this.smoke.newFireSmoke(e.x, e.y - 14), e.timer.smoke = this.smokeTimer), e.timer.burnTick < 0 && (this.damageHuman(e, e.burnDamage), e.timer.burnTick = this.burnTickTimer, this.exclamations.newFire(e))
+      e.timer.burnTick -= t, e.timer.smoke -= t, e.timer.smoke < 0 && (this.smoke.newFireSmoke(e.x, e.y - 14), e.timer.smoke = this.smokeTimer), e.timer.burnTick < 0 && (this.damageHuman(e, e.burnDamage, "burn"), e.timer.burnTick = this.burnTickTimer, this.exclamations.newFire(e))
     }
     assignRandomTarget(e) {
       (Math.random() > this.chanceToStayInCurrentBuilding || e.timer.flee > 0) && (e.currentPoi = this.map.getRandomBuilding()), e.target = this.map.randomPositionInBuilding(e.currentPoi), e.maxSpeed = e.timer.flee > 0 ? this.maxRunSpeed : this.maxWalkSpeed, e.xSpeed = 0, e.ySpeed = 0
@@ -3718,7 +3890,7 @@ var Incremancer;
       e && (e.flags.burning ? e.burnDamage += t : (e.timer.burnTick = this.burnTickTimer, e.timer.smoke = this.smokeTimer, this.exclamations.newFire(e), e.burnDamage = t), e.flags.burning = !0)
     }
     updatePlague(e, t) {
-      e.timer.plagueTick -= t, e.timer.plagueTick < 0 && (this.damageHuman(e, e.plagueDamage), e.timer.plagueTick = this.plagueTickTimer * (1 / this.gameModel.runeEffects.attackSpeed), this.exclamations.newPoison(e), e.plagueTicks--, e.plagueTicks <= 0 && (e.flags.infected = !1, e.plagueDamage = 0))
+      e.timer.plagueTick -= t, e.timer.plagueTick < 0 && (this.damageHuman(e, e.plagueDamage, "plague"), e.timer.plagueTick = this.plagueTickTimer * (1 / this.gameModel.runeEffects.attackSpeed), this.exclamations.newPoison(e), e.plagueTicks--, e.plagueTicks <= 0 && (e.flags.infected = !1, e.plagueDamage = 0))
     }
     healHuman(e) {
       e.health < e.maxHealth && (e.flags.infected && e.plagueTicks > 0 && e.plagueTicks--, e.health += 2 * this.attackDamage, e.health > e.maxHealth && (e.health = e.maxHealth, e.speedMod = Math.max(Math.min(1, e.health / e.maxHealth), .25)), this.exclamations.newHealing(e))
@@ -4244,6 +4416,7 @@ var Incremancer;
       const i = Math.floor(Math.random() * this.textures.length);
       let a;
       this.discardedZombies.length > 0 ? (a = this.discardedZombies.pop(), a.textures = s ? this.dogTexture : this.textures[i].animated) : a = new Ee(s ? this.dogTexture : this.textures[i].animated), a.zombie = !0, a.mod = 1, a.scaleMod = 1, this.super && (a.mod = 10, a.scaleMod = 1.5), a.flags = new Fe, a.flags.dog = s, a.flags.super = this.super, a.deadTexture = a.flags.dog ? this.deadDogTexture : this.textures[i].dead, a.textureId = i, a.burnDamage = 0, a.lastKnownBuilding = !1, a.alpha = 1, a.animationSpeed = .15, a.anchor.set(35 / 80, 1), a.bloodbornTimer = this.bloodborn, a.position.set(e, t), a.target = null, a.zIndex = a.position.y, a.visible = !0, a.maxHealth = a.health = this.model.zombieHealth * a.mod, a.regenTimer = 5, a.state = be.lookingForTarget;
+      a.combatGroup = "zombies";
       (forceProdigy || this.model.zombieTalents && Math.random() < .01) && (
         a.flags.talented = !0, a.tint = 0xffaa00,
         a.darkorbTimer = Math.random() * 10
@@ -4277,10 +4450,10 @@ var Incremancer;
         this.graveyard.isWithinFence(e) && (t *= .5, this.exclamations.newShield(e)), e.bloodbornTimer > 0 && (t *= .5, this.exclamations.newShield(e)), s && s.flags.infected && (t *= this.model.plagueDmgReduction), e.health -= t * this.model.runeEffects.damageReduction, this.setSpeedMultiplier(e), this.blood.newSplatter(e.x, e.y), e.health <= 0 && !e.flags.dead && (this.bones.newBones(e.x, e.y), PartsPiles.instance && (e.flags.golem ? PartsPiles.instance.newPartsDrop(e.x, e.y, (e.price || 0) * Math.max(this.refundChance, 0.10)) : PartsPiles.instance.newPartsDrop(e.x, e.y, this.model.zombieHealth * 5)), e.flags.dead = !0, e.flags.golem && this.refundChance > 0 && (this.model.sendMessage("Golem Refunded!", "chat-construction"), this.creatureFactory.refundParts(e, this.refundChance)), Math.random() < this.model.infectedBlastChance && this.causePlagueExplosion(e, .2 * e.maxHealth, !0, !1), e.textures = e.deadTexture, e.gotoAndStop(0), Math.random() < this.model.brainRecoverChance && this.model.addBrains(1)), s && this.model.runeEffects.damageReflection > 0 && this.humans.damageHuman(s, t * this.model.runeEffects.damageReflection)
       }
     }
-    causePlagueExplosion(e, t, s = !0, i = !1) {
+    causePlagueExplosion(e, t, s = !0, i = !1, source = e) {
       const a = i ? 75 : 50;
       this.blood.newPlagueSplatter(e.x, e.y), i ? this.blasts.newDetonateBlast(e.x, e.y - 4) : this.blasts.newZombieBlast(e.x, e.y - 4), s && (e.visible = !1, g.removeChild(e));
-      for (let s = 0; s < this.aliveHumans.length; s++) Math.abs(this.aliveHumans[s].x - e.x) < a && Math.abs(this.aliveHumans[s].y - e.y) < a && this.fastDistance(e.x, e.y, this.aliveHumans[s].x, this.aliveHumans[s].y) < a && (this.inflictPlague(this.aliveHumans[s]), this.humans.damageHuman(this.aliveHumans[s], t));
+      for (let s = 0; s < this.aliveHumans.length; s++) Math.abs(this.aliveHumans[s].x - e.x) < a && Math.abs(this.aliveHumans[s].y - e.y) < a && this.fastDistance(e.x, e.y, this.aliveHumans[s].x, this.aliveHumans[s].y) < a && (this.inflictPlague(this.aliveHumans[s]), this.humans.damageHuman(this.aliveHumans[s], t, source));
       if (this.model.blastHealing > 0) {
         const s = t * this.model.blastHealing;
         for (let t = 0; t < this.aliveZombies.length; t++) Math.abs(this.aliveZombies[t].x - e.x) < a && Math.abs(this.aliveZombies[t].y - e.y) < a && this.fastDistance(e.x, e.y, this.aliveZombies[t].x, this.aliveZombies[t].y) < a && this.healZombie(this.aliveZombies[t], s)
@@ -4338,7 +4511,7 @@ var Incremancer;
         }
         case be.attackingTarget: {
           const s = this.fastDistance(e.position.x, e.position.y, e.target.x, e.target.y);
-          s < this.attackDistance ? (e.scale.x = e.target.x > e.x ? e.scaling : -e.scaling, e.timer.attack < 0 && (this.humans.damageHuman(e.target, this.calculateDamage(e)), e.flags.dog && (e.target.timer.dogStun = 1), Math.random() < this.model.infectedBiteChance && this.inflictPlague(e.target), e.timer.attack = this.attackSpeed * (1 / (this.model.runeEffects.attackSpeed * this.model.ShockPCMod)), e.flags.burning && (e.timer.attack *= 1 / this.model.burningSpeedMod)), s > this.attackDistance / 2 && this.updateZombieSpeed(e, t)) : e.state = be.movingToTarget;
+          s < this.attackDistance ? (e.scale.x = e.target.x > e.x ? e.scaling : -e.scaling, e.timer.attack < 0 && (this.humans.damageHuman(e.target, this.calculateDamage(e), e), e.flags.dog && (e.target.timer.dogStun = 1), Math.random() < this.model.infectedBiteChance && this.inflictPlague(e.target), e.timer.attack = this.attackSpeed * (1 / (this.model.runeEffects.attackSpeed * this.model.ShockPCMod)), e.flags.burning && (e.timer.attack *= 1 / this.model.burningSpeedMod)), s > this.attackDistance / 2 && this.updateZombieSpeed(e, t)) : e.state = be.movingToTarget;
           break
         }
       }
@@ -4625,6 +4798,7 @@ var Incremancer;
         power: 1 + .25 * resonance, hits: swift ? 3 : 4, seconds: swift ? 6 : 8};
     }
     configureChampion(unit) {
+      unit.combatGroup = "skeleton";
       const ratio = unit.maxHealth > 0 ? Math.min(1, Math.max(0, unit.health / unit.maxHealth)) : 1;
       unit.championProfile = this.activeChampionProfile || null;
       const profile = unit.championProfile;
@@ -4654,7 +4828,7 @@ var Incremancer;
         }
       } else if (profile.id === "reaper") {
         for (const target of this.championTargets(unit, 100, 2, unit.target)) {
-          this.humans.damageHuman(target, Math.min(target.health, unit.attackDamage * .5 * profile.power));
+          this.humans.damageHuman(target, Math.min(target.health, unit.attackDamage * .5 * profile.power), unit);
           if (target.flags.dead) this.killingBlow(target, unit);
         }
       }
@@ -4738,7 +4912,7 @@ var Incremancer;
         this.textures.dead.push(PIXI.Texture.from("skeleton9.png")), this.textures.set = !0
       }
       const e = [];
-      for (let t = 0; t < this.skeletons.length; t++) this.skeletons[t].flags.dead || this.skeletons[t].netSkeleton ? (this.discardedSprites.push(this.skeletons[t]), g.removeChild(this.skeletons[t])) : (e.push(this.skeletons[t]), this.skeletons[t].x = this.graveyard.sprite.x, this.skeletons[t].zIndex = this.skeletons[t].y = this.graveyard.sprite.y + (this.graveyard.level > 2 ? 8 : 0), this.skeletons[t].target = null, this.skeletons[t].state = be.lookingForTarget, this.skeletons[t].timer.scan = 0);
+      for (let t = 0; t < this.skeletons.length; t++) this.persistent.skeletons < 1 || this.skeletons[t].flags.dead || this.skeletons[t].netSkeleton ? (this.discardedSprites.push(this.skeletons[t]), g.removeChild(this.skeletons[t])) : (e.push(this.skeletons[t]), this.skeletons[t].x = this.graveyard.sprite.x, this.skeletons[t].zIndex = this.skeletons[t].y = this.graveyard.sprite.y + (this.graveyard.level > 2 ? 8 : 0), this.skeletons[t].target = null, this.skeletons[t].state = be.lookingForTarget, this.skeletons[t].timer.scan = 0);
       this.skeletons = e, this.aliveSkeletons = [], this.lootChance = .00125, this.persistent.level > 10 * this.model.level && (this.lootChance *= 1.85), this.persistent.level > 5 * this.model.level && (this.lootChance *= 1.65), this.persistent.level > 2 * this.model.level && (this.lootChance *= 1.33), this.persistent.level < this.model.level / 2 && (this.lootChance *= .2), this.persistent.level < this.model.level && (this.lootChance *= .33);
       this.activeChampionPath = this.model.constructions.championCollege ? this.selectedChampionPath() : null;
       this.activeChampionProfile = this.championProfile(this.activeChampionPath);
@@ -4796,7 +4970,7 @@ var Incremancer;
         case be.attackingTarget: {
           const s = this.fastDistance(e.position.x, e.position.y, e.target.x, e.target.y);
           if (s < this.attackDistance) {
-            if (e.timer.attack < 0 && !e.target.flags.dead && (this.humans.damageHuman(e.target, this.calculateDamage(e)), e.target.flags.dead && this.killingBlow(e.target, e), this.championMelee(e), e.timer.attack = this.attackSpeed * (1 / (this.model.runeEffects.attackSpeed * this.model.ShockPCMod)), e.flags.burning && (e.timer.attack *= 1 / this.model.burningSpeedMod), this.randomSpells.length > 0))
+            if (e.timer.attack < 0 && !e.target.flags.dead && (this.humans.damageHuman(e.target, this.calculateDamage(e), e), e.target.flags.dead && this.killingBlow(e.target, e), this.championMelee(e), e.timer.attack = this.attackSpeed * (1 / (this.model.runeEffects.attackSpeed * this.model.ShockPCMod)), e.flags.burning && (e.timer.attack *= 1 / this.model.burningSpeedMod), this.randomSpells.length > 0))
               for (let e = 0; e < this.randomSpells.length; e++) this.spellTimer < 0 && Math.random() < .07 + this.increaseChance && (this.spells.castSpellNoMana(this.randomSpells[e]), this.spellTimer = 3);
             s > this.attackDistance / 2 && this.updateCreatureSpeed(e, t)
           } else e.state = be.movingToTarget;
@@ -5238,7 +5412,7 @@ var Incremancer;
         }
         case be.attackingTarget: {
           const s = this.fastDistance(e.position.x, e.position.y, e.target.x, e.target.y);
-          s < this.attackDistance ? (e.scale.x = e.target.x > e.x ? e.scaling : -e.scaling, e.timer.attack < 0 && (this.humans.damageHuman(e.target, this.calculateDamage(e)), this.model.golemTalents && e.target.flags.dead && this.model.skeleton.killingBlowParts && (this.model.persistentData.parts += this.model.skeleton.killingBlowParts * this.model.partFactory.factoryStats().partsPerSec, this.model.sendMessage("Thrifty: +" + r(this.model.skeleton.killingBlowParts * this.model.partFactory.factoryStats().partsPerSec) + " parts", "chat-thrifty")), e.creatureType == this.creatureTypes.fireGolem && this.humans.burnHuman(e.target, e.attackDamage / 2), e.timer.attack = this.attackSpeed * (1 / (this.model.runeEffects.attackSpeed * this.model.ShockPCMod)), e.flags.burning && (e.timer.attack *= 1 / this.model.burningSpeedMod), this.model.golemTalents && this.model.skeleton.randomSpells.length > 0 && this.model.skeleton.spellTimer < 0 && Math.random() < .07 + this.model.skeleton.increaseChance && (this.model.skeleton._oppSpell = this.model.skeleton.randomSpells[Math.floor(Math.random() * this.model.skeleton.randomSpells.length)], this.model.spells.castSpellNoMana(this.model.skeleton._oppSpell), this.model.sendMessage("Opportunist: " + (this.model.spells.getSpell(this.model.skeleton._oppSpell) || { name: "?" }).name, "chat-spell"), this.model.skeleton.spellTimer = 3)), s > this.attackDistance / 2 && this.updateCreatureSpeed(e, t)) : e.state = be.movingToTarget;
+          s < this.attackDistance ? (e.scale.x = e.target.x > e.x ? e.scaling : -e.scaling, e.timer.attack < 0 && (this.humans.damageHuman(e.target, this.calculateDamage(e), e), this.model.golemTalents && e.target.flags.dead && this.model.skeleton.killingBlowParts && (this.model.persistentData.parts += this.model.skeleton.killingBlowParts * this.model.partFactory.factoryStats().partsPerSec, this.model.sendMessage("Thrifty: +" + r(this.model.skeleton.killingBlowParts * this.model.partFactory.factoryStats().partsPerSec) + " parts", "chat-thrifty")), e.creatureType == this.creatureTypes.fireGolem && this.humans.burnHuman(e.target, e.attackDamage / 2), e.timer.attack = this.attackSpeed * (1 / (this.model.runeEffects.attackSpeed * this.model.ShockPCMod)), e.flags.burning && (e.timer.attack *= 1 / this.model.burningSpeedMod), this.model.golemTalents && this.model.skeleton.randomSpells.length > 0 && this.model.skeleton.spellTimer < 0 && Math.random() < .07 + this.model.skeleton.increaseChance && (this.model.skeleton._oppSpell = this.model.skeleton.randomSpells[Math.floor(Math.random() * this.model.skeleton.randomSpells.length)], this.model.spells.castSpellNoMana(this.model.skeleton._oppSpell), this.model.sendMessage("Opportunist: " + (this.model.spells.getSpell(this.model.skeleton._oppSpell) || { name: "?" }).name, "chat-spell"), this.model.skeleton.spellTimer = 3)), s > this.attackDistance / 2 && this.updateCreatureSpeed(e, t)) : e.state = be.movingToTarget;
           break
         }
       }
@@ -6355,7 +6529,7 @@ var Incremancer;
       for (let t = 0; t < this.bombSprites.length; t++) this.bombSprites[t].visible && this.updateBomb(this.bombSprites[t], e)
     }
     updateBomb(e, t) {
-      e.dropped ? (e.rotation += t * e.rotSpeed, e.ySpeed += 50 * t, e.scale.x = e.scale.y -= .2 * t, e.y += e.ySpeed * t, e.y >= e.floor - 2 && (e.visible = !1, this.discardedBombSprites.push(e), this.model.zombieHarpies ? this.zombies.createZombie(e.x, e.y, !1) : (e.fire && this.humans.burnHuman(e.target, .1 * this.model.zombieHealth), this.zombies.causePlagueExplosion(e, .2 * this.model.zombieHealth, !1, !1)))) : (e.x = e.harpy.x, e.y = e.harpy.y)
+      e.dropped ? (e.rotation += t * e.rotSpeed, e.ySpeed += 50 * t, e.scale.x = e.scale.y -= .2 * t, e.y += e.ySpeed * t, e.y >= e.floor - 2 && (e.visible = !1, this.discardedBombSprites.push(e), this.model.zombieHarpies ? this.zombies.createZombie(e.x, e.y, !1) : (e.fire && this.humans.burnHuman(e.target, .1 * this.model.zombieHealth), this.zombies.causePlagueExplosion(e, .2 * this.model.zombieHealth, !1, !1, "harpies")))) : (e.x = e.harpy.x, e.y = e.harpy.y)
     }
     updateHarpy(e, t) {
       if (this.model.zombieHarpies) {
@@ -6683,7 +6857,7 @@ var Incremancer;
       for (let t = 0; t < this.sprites.length; t++) this.sprites[t].visible && this.updatePart(this.sprites[t], e)
     }
     updatePart(e, t) {
-      i(e.x, e.y + 8, e.target.x, e.target.y) < e.hitbox ? (e.plague ? (this.zombies.inflictPlague(e.target), this.humans.damageHuman(e.target, e.damage)) : e.fireball ? (this.humans.burnHuman(e.target, e.damage), this.humans.damageHuman(e.target, e.damage)) : e.darkorb ? e.target.flags.dead || (this.humans.damageHuman(e.target, e.damage), e.target.timer.dogStun = 5, (new SkeletonChampion).orbHit(e.target, e.source)) : !e.rocket && e.target.bulletReflect && Math.random() < e.target.bulletReflect ? this.newBullet(e.target, e.source, e.damage, !1, !1, !1) : e.rocket ? (e.target.graveyard && this.graveyard.damageGraveyard(e.damage), this.army.droneExplosion(e.target.x, e.target.y, null, e.damage)) : (e.target.zombie && this.zombies.damageZombie(e.target, e.damage, e.source), e.target.human && this.humans.damageHuman(e.target, e.damage)), e.visible = !1, this.discardedSprites.push(e), g.removeChild(e)) : (e.x += e.xSpeed * t, e.y += e.ySpeed * t, e.zIndex = e.y), e.darkorb ? e.alpha -= this.fadeSpeed * t * .4 : e.alpha -= this.fadeSpeed * t, e.alpha < 0 && (e.visible = !1, this.discardedSprites.push(e), g.removeChild(e))
+      i(e.x, e.y + 8, e.target.x, e.target.y) < e.hitbox ? (e.plague ? (this.zombies.inflictPlague(e.target), this.humans.damageHuman(e.target, e.damage, e.source)) : e.fireball ? (this.humans.burnHuman(e.target, e.damage), this.humans.damageHuman(e.target, e.damage, e.source)) : e.darkorb ? e.target.flags.dead || (this.humans.damageHuman(e.target, e.damage, e.source), e.target.timer.dogStun = 5, (new SkeletonChampion).orbHit(e.target, e.source)) : !e.rocket && e.target.bulletReflect && Math.random() < e.target.bulletReflect ? this.newBullet(e.target, e.source, e.damage, !1, !1, !1) : e.rocket ? (e.target.graveyard && this.graveyard.damageGraveyard(e.damage), this.army.droneExplosion(e.target.x, e.target.y, null, e.damage)) : (e.target.zombie && this.zombies.damageZombie(e.target, e.damage, e.source), e.target.human && this.humans.damageHuman(e.target, e.damage, e.source)), e.visible = !1, this.discardedSprites.push(e), g.removeChild(e)) : (e.x += e.xSpeed * t, e.y += e.ySpeed * t, e.zIndex = e.y), e.darkorb ? e.alpha -= this.fadeSpeed * t * .4 : e.alpha -= this.fadeSpeed * t, e.alpha < 0 && (e.visible = !1, this.discardedSprites.push(e), g.removeChild(e))
     }
     newBullet(e, t, s, i = !1, a = !1, r = !1, n = !1) {
       let o;
@@ -7006,6 +7180,7 @@ var Incremancer;
         "\n\nAscend: full reset with " + Math.pow(2, nextAsc) + "x tick speed, " + Math.pow(2, nextAsc) +
         "x stats and " + (Math.pow(.5, nextAsc) * 100) + "% upgrade costs.\n" +
         "This resets your run, prestige upgrades, champion level and equipment. Necropolis buildings and champion mastery remain.\n\n" +
+        "Earn 1 Ascension Point for permanent automation in the Ascension Shop.\n\n" +
         "You can postpone Ascension and return to it in the Prestige menu during this run.";
       const close = function() {
         c.model._milestonePending = false;
@@ -7028,7 +7203,7 @@ var Incremancer;
     }, e.$watch(function() { return Boolean(c.model._milestonePending && !c.confirmCallback); }, function(pending) {
       if (pending) c.showAscensionPrompt(true);
     }), c.closeSidePanels = function() {
-      c.currentShopFilter = "blood", c.currentConstructionFilter = "available", c.graveyardTab = "minions", c.factoryTab = "parts", c.sidePanels.options = !1, c.sidePanels.graveyard = !1, c.sidePanels.runesmith = !1, c.sidePanels.prestige = !1, c.sidePanels.construction = !1, c.sidePanels.shop = !1, c.sidePanels.open = !1, c.sidePanels.factory = !1, c.sidePanels.spiders = !1, c.sidePanels.challenges = !1, c.spidersTab = "strapping", c.levelSelect.shown = !1
+      c.currentShopFilter = "blood", c.currentConstructionFilter = "available", c.graveyardTab = "minions", c.factoryTab = "parts", c.sidePanels.options = !1, c.sidePanels.graveyard = !1, c.sidePanels.runesmith = !1, c.sidePanels.prestige = !1, c.sidePanels.construction = !1, c.sidePanels.shop = !1, c.sidePanels.open = !1, c.sidePanels.factory = !1, c.sidePanels.spiders = !1, c.sidePanels.challenges = !1, c.sidePanels.ascension = !1, c.spidersTab = "strapping", c.levelSelect.shown = !1
     }, c.openSidePanel = function(e) {
       switch (c.closeSidePanels(), e) {
         case "shop":
@@ -7047,7 +7222,10 @@ var Incremancer;
           c.sidePanels.factory = !0, c.upgrades = r.generators, c.factoryStats = r.factoryStats(), c.factory.updateDelays();
           break;
         case "prestige":
-          c.upgrades = h.prestigeUpgrades.filter((e => 0 == e.cap || c.currentRank(e) < e.cap)), c.upgrades.push(...h.prestigeUpgrades.filter((e => 0 !== e.cap && c.currentRank(e) >= e.cap))), c.upgrades = c.upgrades.filter((e => 115 !== e.id)), c.sidePanels.prestige = !0;
+          c.upgrades = h.prestigeUpgrades.filter((e => 0 == e.cap || c.currentRank(e) < e.cap)), c.upgrades.push(...h.prestigeUpgrades.filter((e => 0 !== e.cap && c.currentRank(e) >= e.cap))), c.upgrades = c.upgrades.filter(e => e.id !== 115 && !(e.type === h.types.autoshop && c.model.hasAscensionUpgrade("autoShop")) && !(e.type === h.types.autoconstruction && c.model.hasAscensionUpgrade("autoConstruction"))), c.sidePanels.prestige = !0;
+          break;
+        case "ascension":
+          c.sidePanels.ascension = !0;
           break;
         case "challenges":
           c.sidePanels.challenges = !0;
@@ -7352,9 +7530,13 @@ var Incremancer;
         o.levelCreature(e)
       },
       autoBuild(e, t) {
-        e.autobuild + t >= 0 && e.autobuild + t <= c.model.creatureLimit && o.creatureAutoBuildNumber(e, t)
+        if (e.autobuild + t >= 0 && e.autobuild + t <= c.model.creatureLimit) {
+          o.creatureAutoBuildNumber(e, t);
+          c.model.saveData();
+        }
       },
       creatureStats: e => o.creatureStats(e),
+      creatureOverview: e => c.model.creatureOverview(e),
       evolution: creature => o.evolution(creature),
       updateDelays() {
         this.delays = [];
@@ -7560,6 +7742,7 @@ var Incremancer;
       } else {
         for (var i = 0; i < items.length; i++) items[i].auto = !allOn;
       }
+      c.model.saveData();
     }, c.isTabAutoOn = function(panel) {
       if (!c.upgrades || c.upgrades.length === 0) return false;
       if (panel === "factory" && c.factoryTab === "creatures")
@@ -8075,7 +8258,9 @@ var Incremancer;
     return {
       templateUrl: "./templates/championshold.html?v=" + FORK_VERSION
     }
-  })).directive("challengesMenu", (function() { return {
+  })).directive("ascensionMenu", (function() { return {
+    templateUrl: "./templates/ascensionmenu.html?v=" + FORK_VERSION
+  }; })).directive("challengesMenu", (function() { return {
     templateUrl: "./templates/challengesmenu.html?v=" + FORK_VERSION
   }; })).directive("factoryMenu", (function() {
     return {

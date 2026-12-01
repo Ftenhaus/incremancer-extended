@@ -67,6 +67,35 @@ previous Deep Realm clears a trial pays **156,313 prestige points**, rather than
 capacity bonuses, capped at 20 power ranks; Rift Heart doubles the coefficient.
 See the [endgame balance notes](docs/endgame-progression.md) for formulas.
 
+## Unit stats and damage
+
+**Factory → Creatures** shows HP, attack damage, movement speed, attack interval
+and estimated melee DPS for the next spawn. Current golems also show their
+summed remaining HP and measured damage output. Open **Stats** for live army
+counts and damage from zombies, champions, each golem type, harpies and the
+Shepherd. Scroll the table horizontally on small screens.
+
+Estimated melee DPS is per game second, with average crits, without abilities
+or downtime. Actual DPS measures enemy HP removed over the last five real
+seconds, so speed bonuses are included and overkill is excluded. Burning and
+plague appear separately. Battle totals and DPS reset when a battle starts.
+
+## Ascension Shop
+
+Each completed Ascension earns **one Ascension Point**. Existing Ascensions
+already count. Open **Ascension** in the right-hand menu to buy permanent
+automation; each unlock costs one point:
+
+- **Eternal Auto Shop:** keep shop automation and selected shop/prestige upgrades.
+- **Eternal Construction:** keep construction automation and its on/off setting.
+- **Eternal Factory:** keep generator, creature leveling and auto-build selections.
+
+Purchases and settings survive prestige, Ascension and reload. Abilities stay
+unlocked, but ranks, buildings, materials and minions must still be earned
+again. Settings remain opt-in. Factory automation does not require Eternal Auto
+Shop and cannot build creatures before the Creature Factory is rebuilt.
+See the [combat and automation notes](docs/combat-stats-automation.md).
+
 ## Saves and offline production
 
 The game saves to local browser storage. To back up a run or move it to another browser, open **Options → Manage Save → Download Save File**. Choose **Import Save** on the destination. Import replaces that browser’s current progress, so export it first if you want to keep it.
@@ -95,6 +124,7 @@ Open `http://localhost:8000`. The shipped bundle runs directly in the browser.
 | `python3 tests/champion_browser.py` | Champion paths, construction, research, mastery, prestige and reload |
 | `python3 tests/ascension_browser.py` | Milestone replay, deferred Ascension, cancel, reload and queued dialogs |
 | `python3 tests/endgame_browser.py` | Real challenge victory, Legacy purchases, old-save credit and reset boundaries |
+| `python3 tests/combat_automation_browser.py` | Live damage attribution, stats layout, Ascension Shop and permanent automation |
 
 The browser test requires Python Playwright and Chromium. CI uses Node.js 22 for the regression suite. Balance assumptions and formulas are recorded in the [balance audit](docs/balance-audit.md).
 Set `PLAYWRIGHT_CHANNEL=msedge` to run browser checks with an installed Microsoft Edge instead of Playwright Chromium.
