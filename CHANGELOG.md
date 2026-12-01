@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.0 — Gear autosell rarity filters
+
+- Options → Gear Autosell Filter lets you select Common, Rare, Epic, Legendary, Ancient, Divine and Chaos independently. A master switch pauses autosell without changing your selection; an empty selection keeps all gear.
+- Selected unequipped gear, including gear with spells, is salvaged for champion XP while a Skeleton Champion is alive. Equipped gear stays protected. The menu previews matching items and their XP, and the champion inventory links directly to the filter.
+- Settings survive reload, prestige and Ascension. Existing autosell switches migrate to their matching rarities without enabling additional ones.
+
 ## 1.8.0 — Combat stats and Ascension Shop
 
 - Factory → Creatures now always shows HP, attack, movement speed, melee attack interval and estimated melee DPS. Living golems also show current army HP and measured damage per real second.

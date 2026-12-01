@@ -96,6 +96,19 @@ again. Settings remain opt-in. Factory automation does not require Eternal Auto
 Shop and cannot build creatures before the Creature Factory is rebuilt.
 See the [combat and automation notes](docs/combat-stats-automation.md).
 
+## Gear autosell
+
+Open **Options → Gear Autosell Filter**, or **Autosell filter** in the Skeleton
+Champion inventory. Select any combination of Common, Rare, Epic, Legendary,
+Ancient, Divine and Chaos. **Autosell On/Off** pauses the filter without clearing
+your selection. Selecting no rarity keeps all gear.
+
+While a champion is alive, matching unequipped items are salvaged for champion
+XP, including items with spells. Equipped items are always kept. The menu shows
+the matching item count and XP before you enable it. Changes apply immediately
+while enabled. Settings survive reload, prestige and Ascension; old autosell
+settings migrate without adding higher rarities.
+
 ## Saves and offline production
 
 The game saves to local browser storage. To back up a run or move it to another browser, open **Options → Manage Save → Download Save File**. Choose **Import Save** on the destination. Import replaces that browser’s current progress, so export it first if you want to keep it.
@@ -125,6 +138,7 @@ Open `http://localhost:8000`. The shipped bundle runs directly in the browser.
 | `python3 tests/ascension_browser.py` | Milestone replay, deferred Ascension, cancel, reload and queued dialogs |
 | `python3 tests/endgame_browser.py` | Real challenge victory, Legacy purchases, old-save credit and reset boundaries |
 | `python3 tests/combat_automation_browser.py` | Live damage attribution, stats layout, Ascension Shop and permanent automation |
+| `python3 tests/gear_autosell_browser.py` | Rarity filters, old-save migration, equipped protection, salvage XP and reset persistence |
 
 The browser test requires Python Playwright and Chromium. CI uses Node.js 22 for the regression suite. Balance assumptions and formulas are recorded in the [balance audit](docs/balance-audit.md).
 Set `PLAYWRIGHT_CHANNEL=msedge` to run browser checks with an installed Microsoft Edge instead of Playwright Chromium.

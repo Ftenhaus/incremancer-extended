@@ -67,13 +67,17 @@ const COMBAT_GROUPS = Object.freeze([
   ["golem3", "Fire Golems"], ["golem4", "Water Golems"], ["harpies", "Harpies"], ["shepherd", "Soul Shepherd"],
   ["burn", "Burning"], ["plague", "Plague"], ["other", "Spells / other"]
 ]);
+const GEAR_RARITIES = Object.freeze([
+  {id: 1, name: "Common"}, {id: 2, name: "Rare"}, {id: 3, name: "Epic"},
+  {id: 4, name: "Legendary"}, {id: 5, name: "Ancient"}, {id: 6, name: "Divine"}, {id: 7, name: "Chaos"}
+]);
 function endgameCount(value, cap = 1e6) {
   return Number.isFinite(value) ? Math.min(cap, Math.max(0, Math.floor(value))) : 0;
 }
 function endgamePrestigeReward(level, fraction) {
   return Math.max(25, Math.round(level * (level + 1) / 2 * fraction));
 }
-const FORK_VERSION = "v1.8.0";
+const FORK_VERSION = "v1.9.0";
 const FORK_VERSION_DATE = "2026-12-01";
 console.log("[Incremancer Extended] " + FORK_VERSION + " (" + FORK_VERSION_DATE + ")");
 var Incremancer;
@@ -1263,6 +1267,7 @@ var Incremancer;
           autoStartWait: !0,
           autoSellGear: !1,
           autoSellGearLegendary: !1,
+          gearAutosell: {enabled: false, rarities: [1, 2, 3]},
           levelUnlocked: 1,
           allTimeHighestLevel: 0,
           blood: 0,
@@ -1714,6 +1719,41 @@ var Incremancer;
     }
     get challenges() { return ENDGAME_CHALLENGES; }
     get legacyUpgrades() { return LEGACY_UPGRADES; }
+    get gearRarities() { return GEAR_RARITIES; }
+    migrateGearAutosell() {
+      const data = this.persistentData;
+      const saved = data.gearAutosell;
+      if (saved && typeof saved === "object" && !Array.isArray(saved)) {
+        const selected = Array.isArray(saved.rarities) ? saved.rarities : [];
+        data.gearAutosell = {enabled: saved.enabled === true,
+          rarities: [...new Set(selected.filter(id => GEAR_RARITIES.some(rarity => rarity.id === id)))].sort((a, b) => a - b)};
+      } else {
+        const low = data.autoSellGear == true, legendary = data.autoSellGearLegendary == true;
+        data.gearAutosell = {enabled: low || legendary,
+          rarities: low || legendary ? [...(low ? [1, 2, 3] : []), ...(legendary ? [4] : [])] : [1, 2, 3]};
+      }
+      // Old clients must not reactivate the superseded autosell switches.
+      data.autoSellGear = data.autoSellGearLegendary = false;
+    }
+    gearAutosellSettings() {
+      const settings = this.persistentData.gearAutosell;
+      if (!settings || !Array.isArray(settings.rarities) || typeof settings.enabled !== "boolean") this.migrateGearAutosell();
+      return this.persistentData.gearAutosell;
+    }
+    gearAutosellSelected(id) {
+      return this.gearAutosellSettings().rarities.includes(id);
+    }
+    toggleGearAutosell() {
+      const settings = this.gearAutosellSettings();
+      settings.enabled = !settings.enabled;
+      this.saveData();
+    }
+    toggleGearAutosellRarity(id) {
+      if (!GEAR_RARITIES.some(rarity => rarity.id === id)) return;
+      const settings = this.gearAutosellSettings();
+      settings.rarities = settings.rarities.includes(id) ? settings.rarities.filter(rarity => rarity !== id) : [...settings.rarities, id].sort((a, b) => a - b);
+      this.saveData();
+    }
     get ascensionUpgrades() { return ASCENSION_UPGRADES; }
     hasAscensionUpgrade(id) {
       return Boolean(ASCENSION_UPGRADES.some(upgrade => upgrade.id === id) && this.persistentData.ascensionUpgrades?.[id]);
@@ -2218,6 +2258,7 @@ var Incremancer;
       }
     }
     updatePersistentData() {
+      this.migrateGearAutosell();
       this.persistentData.constructions || (this.persistentData.constructions = []), this.persistentData.generators || (this.persistentData.generators = []), this.persistentData.parts || (this.persistentData.parts = 0), this.persistentData.creatureLevels || (this.persistentData.creatureLevels = []), this.persistentData.creatureAutobuild || (this.persistentData.creatureAutobuild = []), this.persistentData.savedCreatures || (this.persistentData.savedCreatures = []), this.persistentData.levelsCompleted || (this.persistentData.levelsCompleted = []), this.persistentData.saveCreated || (this.persistentData.saveCreated = Date.now()), void 0 === this.persistentData.particles && (this.persistentData.particles = !0), this.persistentData.runeshatter || (this.persistentData.runeshatter = 0), this.creatureFactory.updateAutoBuild();
       this.restoreAscensionAutomation();
     }
@@ -4945,8 +4986,7 @@ var Incremancer;
       for (let t = 0; t < this.skeletons.length; t++) this.skeletons[t].visible && (this.updateCreature(this.skeletons[t], e), this.skeletons[t].flags.dead || (this.aliveZombies.push(this.skeletons[t]), this.aliveSkeletons.push(this.skeletons[t])));
       const permSkeletons = this.aliveSkeletons.filter(s => !s.netSkeleton).length;
       permSkeletons < this.championCount() && (this.spawnTimer -= e, this.spawnTimer < 0 && (this.spawnCreature(), this.spawnTimer = this.respawnTime)), this.lastKillingBlow -= e;
-      if (this.model.persistentData.autoSellGear == !0 && this.aliveSkeletons.length > 0) { this.destroyAllItems() };
-      if (this.model.persistentData.autoSellGearLegendary == !0 && this.aliveSkeletons.length > 0) { this.destroyAllItemsLegendary() };
+      if (this.aliveSkeletons.length > 0) this.autoSellSelectedGear();
     }
     updateCreature(e, t) {
       if (e.flags.dead) {
@@ -5264,6 +5304,30 @@ var Incremancer;
     }
     canBulkSalvage(item) {
       return !item.q && [this.rarity.common, this.rarity.rare, this.rarity.epic].includes(item.r);
+    }
+    canAutoSalvage(item) {
+      return !item.q && GEAR_RARITIES.some(rarity => rarity.id === item.r) &&
+        this.model.gearAutosellSelected(item.r) && Number.isFinite(this.salvageXp(item)) && this.salvageXp(item) >= 0;
+    }
+    autoSalvagePreview() {
+      return this.persistent.items.reduce((preview, item) => {
+        if (this.canAutoSalvage(item)) { preview.count++; preview.xp += this.salvageXp(item) * this.persistent.xpRate; }
+        return preview;
+      }, {count: 0, xp: 0});
+    }
+    autoSellSelectedGear() {
+      const settings = this.model.gearAutosellSettings();
+      if (!settings.enabled || !settings.rarities.length) return 0;
+      const kept = [];
+      let xp = 0, count = 0;
+      for (const item of this.persistent.items) {
+        if (this.canAutoSalvage(item)) { xp += this.salvageXp(item); count++; }
+        else kept.push(item);
+      }
+      if (!count) return 0;
+      this.persistent.items = kept;
+      this.addXp(xp, true);
+      return count;
     }
     destroyItem(item) {
       const index = this.persistent.items.indexOf(item);
@@ -7725,10 +7789,6 @@ var Incremancer;
       c.model.persistentData.autoStart ? c.model.persistentData.autoStart = !1 : c.model.persistentData.autoStart = !0
     }, c.toggleAutoStartWait = function() {
       c.model.persistentData.autoStartWait ? c.model.persistentData.autoStartWait = !1 : c.model.persistentData.autoStartWait = !0
-    }, c.toggleAutoSellGear = function() {
-      c.model.persistentData.autoSellGear ? c.model.persistentData.autoSellGear = !1 : c.model.persistentData.autoSellGear = !0
-    }, c.toggleAutoSellGearLegendary = function() {
-      c.model.persistentData.autoSellGearLegendary ? c.model.persistentData.autoSellGearLegendary = !1 : c.model.persistentData.autoSellGearLegendary = !0
     }, c.toggleTabAuto = function(panel) {
       var items = c.upgrades;
       var allOn = c.isTabAutoOn(panel);
@@ -8020,6 +8080,7 @@ var Incremancer;
       },
       xpPercent: () => Math.round(100 * Math.min(1, c.skeleton().xp / i.xpForNextLevel())),
       salvageXp: item => i.salvageXp(item) * i.persistent.xpRate,
+      autoSalvagePreview: () => i.autoSalvagePreview(),
       equippedItem: item => i.persistent.items.find(other => other.s === item.s && other.q),
       xpForNextLevel: () => i.xpForNextLevel(),
       xpRate: () => 100 * i.persistent.xpRate,

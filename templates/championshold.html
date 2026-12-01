@@ -52,6 +52,7 @@
       <button ng-click="zm.skeletonMenu.show()">Reject the offer</button>
     </div>
     <div ng-if="zm.skeleton().skeletons > 0">
+      <p class="gear-autosell-shortcut"><button ng-click="zm.skeletonMenu.isShown = false; zm.openSidePanel('options')">Autosell filter</button> · {{zm.model.gearAutosellSettings().enabled ? 'On' : 'Off'}}</p>
       <div class="inventory">
         <div class="gear-sets">
           Gear Sets ({{zm.skeletonMenu.gearSets().length}}/{{zm.skeletonMenu.maxGearSet}})

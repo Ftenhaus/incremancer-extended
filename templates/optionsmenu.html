@@ -12,6 +12,21 @@
           <h4>Shop and prestige auto-purchases</h4>
           <button ng-click="zm.model.persistentData.pauseShopAutomation = !zm.model.persistentData.pauseShopAutomation; zm.model.saveData()">{{zm.model.persistentData.pauseShopAutomation ? "Resume purchases" : "Pause purchases"}}</button>
       </div>
+      <section class="upgrade gear-autosell-filter">
+          <h4>Gear Autosell Filter</h4>
+          <div class="clear"></div>
+          <p>Automatically salvage unequipped gear of the selected rarities for champion XP. Includes gear with spells. Equipped gear is always kept.</p>
+          <button ng-click="zm.model.toggleGearAutosell()" class="{{zm.model.gearAutosellSettings().enabled ? 'active' : ''}}">{{zm.model.gearAutosellSettings().enabled ? 'Autosell On' : 'Autosell Off'}}</button>
+          <p>Select the rarities to sell. Changes apply immediately while autosell is on.</p>
+          <div class="gear-rarity-options">
+              <label ng-repeat="rarity in zm.model.gearRarities" class="gear-rarity-choice">
+                  <input type="checkbox" ng-checked="zm.model.gearAutosellSelected(rarity.id)" ng-click="zm.model.toggleGearAutosellRarity(rarity.id)"> {{rarity.name}}
+              </label>
+          </div>
+          <p ng-if="!zm.model.gearAutosellSettings().rarities.length">No rarity selected: all gear is kept.</p>
+          <p>Currently matches {{zm.skeletonMenu.autoSalvagePreview().count}} items · {{zm.skeletonMenu.autoSalvagePreview().xp|whole}} XP.</p>
+          <p>Runs while a Skeleton Champion is alive. Your selection stays saved through prestige and Ascension.</p>
+      </section>
       <div class="upgrade">
           <h4>How to play</h4>
           <ul>
@@ -27,16 +42,6 @@
           <h4>3 Second Wait On Level Completion</h4>
           <p>Keep the 3 second wait for autostarting a level. On: Wait, Off: Removed</p>
           <button ng-click="zm.toggleAutoStartWait();">{{zm.model.persistentData.autoStartWait ? "On" : "Off"}}</button>
-      </div>
-      <div class="upgrade">
-          <h4>Autosell Gear Without Spells</h4>
-          <p>Autosell those kinds of gear.</p>
-          <button ng-click="zm.toggleAutoSellGear();">{{zm.model.persistentData.autoSellGear ? "On" : "Off"}}</button>
-      </div>
-      <div class="upgrade">
-          <h4>Autosell Legendary Gear</h4>
-          <p>Autosell that gear. Be careful with this..</p>
-          <button ng-click="zm.toggleAutoSellGearLegendary();">{{zm.model.persistentData.autoSellGearLegendary ? "On" : "Off"}}</button>
       </div>
       <div class="upgrade">
           <h4>Render Resolution</h4>
