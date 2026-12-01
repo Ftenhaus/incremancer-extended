@@ -1491,3 +1491,31 @@ div.level-select > label {
 .champion-paths button {
   white-space: normal;
 }
+.legacy-shop, .challenge-summary, .active-challenge {
+  padding: 12px;
+  margin: 12px 0;
+  border: 1px solid #8a7437;
+  background: #10220f;
+}
+.legacy-card, .challenge-card {
+  padding: 12px;
+  margin: 12px 0;
+  border: 1px solid #466a31;
+  background: #10220f;
+}
+.legacy-card h4, .challenge-card h3 {
+  float: none;
+  color: #ffbf26;
+}
+.challenges-panel p, .legacy-shop p, .deferred-ascension p {
+  line-height: 1.4;
+}
+.endgame-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.challenges-panel > .shop-title, .prestige-panel > .shop-title {
+  flex-shrink: 0;
+}

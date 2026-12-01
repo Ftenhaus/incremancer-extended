@@ -1,19 +1,31 @@
-<div class="shop" ng-if="zm.sidePanels.prestige">
+<div class="shop prestige-panel" ng-if="zm.sidePanels.prestige">
   <div class="shop-title">
     <h2>Prestige Menu</h2>
     <button ng-click="zm.toggleTabAuto('prestige')" ng-if="zm.model.autoUpgrades"
       class="{{zm.isTabAutoOn('prestige') ? 'active' : ''}}">{{zm.isTabAutoOn('prestige') ? 'Auto On' : 'Auto Off'}}</button>
     <button ng-click="zm.closeSidePanels()">Close</button>
   </div>
+  <div class="endgame-scroll">
   <h3>Prestige now to unlock {{zm.model.persistentData.prestigePointsEarned|whole}} prestige points</h3>
   <p class="prestige-info">This will reset your game progress but grant you powerful prestige points to spend.</p>
   <button ng-click="zm.doPrestige();" ng-disabled="zm.model.persistentData.prestigePointsEarned <= 0">Prestige Now</button>
+  <p class="prestige-info" ng-if="zm.model.prestigeLegacyPreview() > 0">This prestige also records a new frontier milestone: <strong>+{{zm.model.prestigeLegacyPreview()}} Legacy Shards</strong>. Each new cleared block of 500 levels from level 1000 improves your lifetime prestige record.</p>
   <section class="deferred-ascension" ng-if="zm.model.canAscend()">
     <h3>Ascension available</h3>
     <p>You cleared an Ascension milestone in this run. You can ascend now, even if you previously chose Resume. Ascension resets your run, prestige upgrades, champion level and equipment; Necropolis buildings and champion mastery remain.</p>
     <button ng-click="zm.showAscensionPrompt(false)">Ascend</button>
   </section>
   <p class="prestige-info">You currently have <strong>{{zm.model.persistentData.prestigePointsToSpend|whole}}</strong> prestige points to spend</p>
+  <section class="legacy-shop" ng-if="zm.model.progressionLevel >= 1000">
+    <h3>Legacy · {{zm.model.legacyShards()|whole}} Shards</h3>
+    <p>Permanent unlocks that survive prestige and Ascension. Earn shards from challenge tiers, Deep Realms and new prestige frontier records. Repeating an old prestige record gives no extra shards.</p>
+    <article ng-repeat="legacy in zm.model.legacyUpgrades" class="legacy-card">
+      <h4>{{legacy.name}}</h4>
+      <p>{{legacy.description}}</p>
+      <p ng-if="!zm.model.hasLegacyUpgrade(legacy.id) && zm.model.legacyRequirements(legacy.id)">Requires: {{zm.model.legacyRequirements(legacy.id)}}</p>
+      <button ng-click="zm.model.buyLegacy(legacy.id)" ng-disabled="!zm.model.canBuyLegacy(legacy.id)">{{zm.model.hasLegacyUpgrade(legacy.id) ? 'Unlocked' : 'Unlock · ' + legacy.cost + ' Shards'}}</button>
+    </article>
+  </section>
   <div class="upgrades">
     <div class="upgrade">
       <h4>Necropolis</h4>
@@ -36,5 +48,6 @@
       <p ng-show="upgrade.selected">{{upgrade.description}}</p>
       <p ng-show="upgrade.selected">Current Rank: {{zm.currentRank(upgrade)}}{{upgrade.cap != 0 ? ' / ' + upgrade.cap : ''}} - {{zm.upgradeStatInfo(upgrade)}}</p>
     </div>
+  </div>
   </div>
 </div>

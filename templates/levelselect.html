@@ -3,14 +3,15 @@
   <p>You can go directly to any level previously completed, but only after the preceding boss level has been beaten.</p>
   <section ng-if="zm.model.persistentData.levelUnlocked >= 500 || zm.model.persistentData.realmTrial || zm.model.persistentData.realmSeals">
     <h3>Dark Realms</h3>
-    <p>Seals earned: {{zm.model.persistentData.realmSeals || 0}}. Frontier trial: {{zm.model.realmDescription}}. Clear it to earn one seal and 25 prestige points.</p>
-    <p ng-if="zm.model.persistentData.realmSeals >= 3">Deep Realm: the first combined trial grants +10 permanent energy capacity. Completed: {{zm.model.persistentData.deepRealmClears || 0}}.</p>
+    <p>Seals earned: {{zm.model.persistentData.realmSeals || 0}}. Frontier trial: {{zm.model.realmDescription}}. Reward at your current frontier: one seal and <strong>{{zm.model.realmReward(zm.model.runFrontier())|whole}} prestige points</strong>.</p>
+    <p ng-if="zm.model.persistentData.realmSeals >= 3">Deep Realms completed: {{zm.model.persistentData.deepRealmClears || 0}}. Permanent bonus: <strong>+{{zm.model.deepRealmBonus()}}% combat health/damage, bones, parts and energy capacity</strong>. Each clear also earns one Legacy Shard. The first clear still grants +10 base energy capacity.</p>
     <p ng-if="zm.model.persistentData.realmTrial">Trial active on level {{zm.model.persistentData.realmTrial}}.</p>
-    <button ng-disabled="zm.model.persistentData.realmTrial || zm.model.level != zm.model.persistentData.levelUnlocked || zm.model.level < zm.model.nextRealmLevel" ng-click="zm.model.enterDarkRealm(); zm.levelSelect.shown = false">Enter trial at frontier level {{zm.model.nextRealmLevel}} or higher</button>
+    <button ng-disabled="zm.model.persistentData.realmTrial || zm.model.persistentData.challengeRun || zm.model.level != zm.model.runFrontier() || zm.model.level < zm.model.nextRealmLevel" ng-click="zm.model.enterDarkRealm(); zm.levelSelect.shown = false">Enter trial at frontier level {{zm.model.nextRealmLevel}} or higher</button>
   </section>
   <section ng-if="zm.model.persistentData.realmSeals">
     <h3>Soul Archive</h3>
-    <p>Attune one memory. Switching is free. Switching away from a storage bonus trims resources to the new capacity.</p>
+    <p ng-if="!zm.model.hasLegacyUpgrade('livingArchive')">Attune one memory. Switching is free. Switching away from a storage bonus trims resources to the new capacity.</p>
+    <p ng-if="zm.model.hasLegacyUpgrade('livingArchive')">Living Archive: all unlocked memories and their abilities are active together.</p>
     <div ng-repeat="memory in zm.model.soulMemories track by memory.id">
       <button ng-click="zm.model.attuneMemory(memory.id)" ng-disabled="zm.model.persistentData.realmSeals < memory.seals || zm.model.persistentData.soulMemory == memory.id">{{zm.model.persistentData.soulMemory == memory.id ? 'Attuned' : memory.seals + ' seal(s)'}} · {{memory.name}} · {{memory.bonus}}</button>
     </div>

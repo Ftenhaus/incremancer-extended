@@ -19,8 +19,8 @@ Your frontier is the highest level available in the current run. The Necropolis 
 | 150 | Build the **Ossuary** in the Prestige menu for 50 points to gain 2 base zombie health. |
 | 200 | Build the **Spirit Well** for 100 points to gain 1 base energy per second. Factory golems can evolve at creature level 10. Earth and Water gain 50% health. Air and Fire gain 50% damage. |
 | 350 | Add a **Marrow Mill** to the Part Factory for 25% more parts. |
-| 500 | Enter the first **Dark Realm** from Level Select with half base zombie damage. A clear earns a seal and 25 spendable prestige points. Attune **First Spark** in the Soul Archive for 5 extra energy capacity and a free twin on every third energy-paid zombie summon. |
-| 900 | The second trial doubles base zombie summoning cost. Its seal unlocks **Lost Scholar** for 50 extra base brain storage and bones from overflow brains. |
+| 500 | Enter the first **Dark Realm** from Level Select with half base zombie damage. A clear earns a seal and level-scaled spendable prestige points. Attune **First Spark** for 5 base and 15% final energy capacity, plus free twins on every third paid summon. |
+| 900 | The second trial doubles base zombie summoning cost. Its seal unlocks **Lost Scholar** for 50 base and 25% final brain storage, plus bones from overflow brains. |
 | 1,000 | Build the **Champion War College** after the Bone Citadel. Open Skeleton Champion → **Paths** to choose Vanguard, Reaper or Arcanist. Direct champion kills at combat level 1000+ earn permanent mastery. |
 | 1,150 | Add a **Relic Forge** and buy up to five ranks of **Martial Drills** with bones to train champion health and damage. |
 | 1,250 | The **Soul Shepherd** joins your horde. A **Spirit Belfry** built after the Spell Tower shortens recovery after its empowered volley. Five kills charge its next volley, and seals increase its target count. The third trial halves base zombie health and unlocks **Last Hunter** for 1 extra base zombie damage and executions on weakened enemies hit by empowered Shepherd bolts. |
@@ -29,7 +29,9 @@ Your frontier is the highest level available in the current run. The Necropolis 
 | 1,750 | Death rites turn 20 kills into five zombies or healing for the wounded horde. Open **Rites** during battle. Add a **Funerary Urn** after the belfry to begin with five souls. |
 | 2,000 | Choose a rite to cast automatically when ready. |
 | 2,250 | Bank a second charge and optionally reserve the first for manual use. |
-| 2,500+ | Deep Realms combine the health and summoning penalties. The first clear grants 10 permanent energy capacity. Subsequent thresholds rise by 250 levels. |
+| 2,500+ | **Deep Realms** grant permanent percentage bonuses to combat, production and energy, plus Legacy Shards. **Hollow Legion** opens the challenge ladder. **Prestige → Legacy** offers permanent changes to champions, memories and prestige resets. |
+| 2,750+ | **Fading Sun** challenges your energy economy. Each challenge has five tiers, with requirements rising by 500 levels per tier. Deep Realm requirements rise by 250 per clear. |
+| 3,000+ | **Iron Dominion** challenges your army's damage. Challenge tiers award large prestige payouts, shards and permanent combat power. |
 
 Necropolis buildings survive prestige and ascension. You can switch freely between unlocked archive memories, with one active at a time.
 
@@ -40,6 +42,30 @@ and damage at 100, 250, 500, 1000 and 2000 direct champion kills at combat level
 prestige and ascension; the college and its research must be rebuilt. Slingshot
 skeletons do not earn mastery or use path abilities. See the [champion balance
 notes](docs/champion-progression.md) for costs and ability details.
+
+## Challenges and Legacy
+
+Open **Challenges** for three five-tier battle trials. Enter at your current-run
+frontier; an attempt cannot overlap a Realm trial. Clear the battle to claim the
+next tier once. Abandoning or leaving its level pays nothing. Progress survives
+prestige and Ascension. Level-scaled rewards make later tiers worth more.
+
+Every Deep Realm clear grants one **Legacy Shard**, including clears from older
+saves. Challenge tiers grant 3, 5, 7, 9 and 11 shards. Prestiging after a new
+cleared block of 500 levels from level 1000 improves your lifetime prestige
+record and earns additional shards; the menu previews the award.
+
+Spend shards in **Prestige → Legacy** on **Twin Command** (second champion),
+**Living Archive** (all unlocked memories active together), **Battle Memory**
+(keep champion research after prestige), or **Rift Heart** (double Deep Realm
+bonuses). These purchases survive Ascension. Battle Memory does not preserve
+research through Ascension, and research still requires its buildings.
+
+Realm rewards now scale with the triangular level budget. At level 2500 with no
+previous Deep Realm clears a trial pays **156,313 prestige points**, rather than
+25. Each Deep Realm clear grants 10% additive combat, bone/parts income and energy
+capacity bonuses, capped at 20 power ranks; Rift Heart doubles the coefficient.
+See the [endgame balance notes](docs/endgame-progression.md) for formulas.
 
 ## Saves and offline production
 
@@ -68,6 +94,7 @@ Open `http://localhost:8000`. The shipped bundle runs directly in the browser.
 | `python3 tests/release_browser.py` | Chromium playtest with prepared saves, combat, file import/export and reload |
 | `python3 tests/champion_browser.py` | Champion paths, construction, research, mastery, prestige and reload |
 | `python3 tests/ascension_browser.py` | Milestone replay, deferred Ascension, cancel, reload and queued dialogs |
+| `python3 tests/endgame_browser.py` | Real challenge victory, Legacy purchases, old-save credit and reset boundaries |
 
 The browser test requires Python Playwright and Chromium. CI uses Node.js 22 for the regression suite. Balance assumptions and formulas are recorded in the [balance audit](docs/balance-audit.md).
 Set `PLAYWRIGHT_CHANNEL=msedge` to run browser checks with an installed Microsoft Edge instead of Playwright Chromium.

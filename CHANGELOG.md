@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.0 — Challenges and Legacy
+
+- Three challenge ladders begin at frontiers 2500, 2750 and 3000. Each has five tiers, stronger battle penalties, substantial level-scaled prestige rewards, Legacy Shards and permanent combat bonuses. Attempts restart one frontier battle; they do not reset your run.
+- Realm prestige rewards scale with the level budget instead of paying a flat 25 points. Every Deep Realm clear permanently improves combat stats, bones, parts and energy capacity, up to 20 power ranks. Existing clears qualify automatically and credit Legacy Shards.
+- Soul Archive memories gain percentage bonuses to final stats. Deep Realms strengthen First Spark twins and Lost Scholar overflow conversion.
+- Prestige → Legacy offers four permanent unlocks: a second champion, all unlocked memories active together, champion research preserved through prestige, and doubled Deep Realm power. New prestige frontier records also earn shards; repeating an old record does not farm them.
+- Surviving champions and golems refresh their stats at battle setup while retaining their health fraction, so challenge penalties and permanent bonuses apply consistently. Fading Sun never automatically removes assigned support minions, and energy cannot drain below zero.
+
 ## 1.6.1 — Deferred Ascension
 
 - Fixed a stale milestone trigger that could suppress the Ascension dialog after choosing Resume and replaying the milestone.

@@ -175,6 +175,7 @@ test('dark realm requires the frontier, persists entry and rewards each clear on
   const data = {levelUnlocked: 50};
   let saves = 0;
   const model = {persistentData: data, level: 49, nextRealmLevel: 50,
+    runFrontier: extract('runFrontier() {', ''), realmReward: extract('realmReward(level = this.level) {', 'level = this.level'),
     startLevel(level) { assert.equal(level, 50); }, saveData() { saves++; }, sendMessage() {}};
   enter.call(model);
   assert.equal(data.realmTrial, undefined);
@@ -185,7 +186,7 @@ test('dark realm requires the frontier, persists entry and rewards each clear on
   finish.call(model);
   finish.call(model);
   assert.equal(data.realmSeals, 1);
-  assert.equal(data.prestigePointsToSpend, 25);
+  assert.equal(data.prestigePointsToSpend, 64);
   assert.equal(data.realmTrial, undefined);
   assert.equal(saves, 2);
 });
@@ -231,6 +232,7 @@ test('building and golem gates use the highest reached frontier across resets', 
 test('First Spark counts successful paid summons and preserves partial progress', () => {
   const summon = extract('spawnZombie(e, t) {', 'e,t');
   const model = {energy: 20, zombieCost: 5, activeSoulMemory: 'spark', persistentData: {}};
+  model.hasSoulMemory = id => model.activeSoulMemory === id;
   let spawned = 0;
   const zombies = {model, createZombie() { spawned++; }};
   summon.call(zombies, 0, 0);
@@ -248,6 +250,7 @@ test('Lost Scholar converts only incoming brain overflow including fractions', (
   let bones = 0;
   const m = {activeSoulMemory:'scholar', brainsMax:100, brainsPCMod:2, constructions:{},
     runicSyphon:{percentage:0}, persistentData:{brains:95}, addBones(amount) { bones += amount; }};
+  m.hasSoulMemory = id => m.activeSoulMemory === id;
   add.call(m, 2);
   assert.equal(bones, 0);
   add.call(m, 2);

@@ -49,7 +49,7 @@ try:
           }
           return false;
         }""", timeout=60000)
-        assert page.evaluate("game().model.persistentData.prestigePointsToSpend") == 25
+        assert page.evaluate("game().model.persistentData.prestigePointsToSpend") == 6288
         page.evaluate("""()=>{const z=game();z.levelSelect.shown=true;angular.element(document.body).scope().$apply()}""")
         page.get_by_role("button", name="First Spark", exact=False).evaluate("b=>b.click()")
         page.evaluate("""()=>{const z=game();z.levelSelect.shown=false;z.sidePanels.options=true;z.model.downloadSaveGame();angular.element(document.body).scope().$apply()}""")
@@ -61,7 +61,7 @@ try:
         page.locator("#import-file").set_input_files(path)
         page.wait_for_function("game().model.persistentData.soulMemory === 'spark'")
         page.reload(wait_until="networkidle")
-        assert page.evaluate("""()=>{const m=game().model;return [m.persistentData.soulMemory,m.persistentData.realmSeals,m.energyMax-m.baseStats.energyMax,localStorage.getItem('ZombieData')]}""") == ["spark", 1, 5, "legacy sentinel"]
+        assert page.evaluate("""()=>{const m=game().model;return [m.persistentData.soulMemory,m.persistentData.realmSeals,m.energyMax-m.baseStats.energyMax,localStorage.getItem('ZombieData')]}""") == ["spark", 1, 7.25, "legacy sentinel"]
         page.evaluate("""()=>{const z=game();z.sidePanels.options=true;z.model.autoUpgrades=true;angular.element(document.body).scope().$apply()}""")
         history = page.locator("details").filter(has=page.get_by_text("Changelog ·", exact=False)).first
         history.locator("summary").click()
@@ -88,7 +88,7 @@ try:
                                           (2, 1250, [1, 1, 0.5]), (8, 2500, [1, 2, 0.5])]:
             result = page.evaluate("""([seals,level]) => {
               const m=game().model,d=m.persistentData;
-              d.realmSeals=seals; delete d.realmTrial; delete d.deepRealmClears;
+              d.realmSeals=seals;d.levelsCompleted=[]; delete d.realmTrial; delete d.deepRealmClears;
               m.level=d.levelUnlocked=level-1; m.enterDarkRealm();
               if(d.realmTrial || m.nextRealmLevel!==level) throw Error("Incorrect trial gate");
               m.level=d.levelUnlocked=level; m.resetToBaseStats();

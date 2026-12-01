@@ -29,9 +29,9 @@ const NECROPOLIS_BUILDINGS = Object.freeze([
   {id: "spiritWell", name: "Spirit Well", level: 200, cost: 100, effect: "+1 base energy per second"}
 ]);
 const SOUL_MEMORIES = Object.freeze([
-  {id: "spark", name: "First Spark", seals: 1, bonus: "+5 energy capacity. Every third energy-paid summon raises a free twin."},
-  {id: "scholar", name: "Lost Scholar", seals: 2, bonus: "+50 base brain storage. Every 10 overflow brains yield 1 bone before bone bonuses."},
-  {id: "hunter", name: "Last Hunter", seals: 3, bonus: "+1 base zombie damage. Empowered Shepherd bolts reap enemies at or below 20% health on impact."}
+  {id: "spark", name: "First Spark", seals: 1, bonus: "+5 base and +15% final energy capacity. Every third paid summon raises free twins; Deep Realms increase their number."},
+  {id: "scholar", name: "Lost Scholar", seals: 2, bonus: "+50 base and +25% final brain capacity. Overflow brains become bones; Deep Realms improve the conversion."},
+  {id: "hunter", name: "Last Hunter", seals: 3, bonus: "+1 base and +15% zombie damage. Empowered Shepherd bolts reap enemies at or below 20% health on impact."}
 ]);
 const REALM_RULES = [
   "Half base zombie damage", "Double base zombie summoning cost",
@@ -46,7 +46,24 @@ const CHAMPION_PATHS = Object.freeze([
   {id: "arcanist", name: "Arcanist", description: "Every eight game seconds, fire dark orbs at up to three nearby enemies for 75% attack damage each."}
 ]);
 const CHAMPION_MASTERY = Object.freeze([100, 250, 500, 1000, 2000]);
-const FORK_VERSION = "v1.6.1";
+const ENDGAME_CHALLENGES = Object.freeze([
+  {id: "hollow", name: "Hollow Legion", frontier: 2500, rule: "health", description: "Zombie and golem health reduced to 40%. Each tier makes the penalty 15% stronger. Protect your fragile army."},
+  {id: "fading", name: "Fading Sun", frontier: 2750, rule: "energy", description: "Energy regeneration reduced to 40% and summoning costs doubled. Higher tiers further reduce regeneration and increase costs."},
+  {id: "iron", name: "Iron Dominion", frontier: 3000, rule: "damage", description: "Zombie and golem damage reduced to 40%. Each tier makes the penalty 15% stronger. Find other ways to break the defenders."}
+]);
+const LEGACY_UPGRADES = Object.freeze([
+  {id: "twinCommand", name: "Twin Command", cost: 6, description: "After recruiting the champion, field a second ordinary champion with the same equipment and chosen path."},
+  {id: "livingArchive", name: "Living Archive", cost: 8, description: "All unlocked Soul Archive memories and their abilities are active together."},
+  {id: "battleMemory", name: "Battle Memory", cost: 10, description: "Keep Martial Drills, Soul Resonance and Swift Rituals after prestige. Rebuild their buildings to activate them. Ascension still resets research."},
+  {id: "riftHeart", name: "Rift Heart", cost: 12, description: "Double each Deep Realm clear's permanent bonuses from 10% to 20%. Applies to previous clears too."}
+]);
+function endgameCount(value, cap = 1e6) {
+  return Number.isFinite(value) ? Math.min(cap, Math.max(0, Math.floor(value))) : 0;
+}
+function endgamePrestigeReward(level, fraction) {
+  return Math.max(25, Math.round(level * (level + 1) / 2 * fraction));
+}
+const FORK_VERSION = "v1.7.0";
 const FORK_VERSION_DATE = "2026-12-01";
 console.log("[Incremancer Extended] " + FORK_VERSION + " (" + FORK_VERSION_DATE + ")");
 var Incremancer;
@@ -1310,11 +1327,11 @@ var Incremancer;
       this.energyRate = this.baseStats.energyRate + (this.persistentData.necropolis?.spiritWell ? 1 : 0),
         this.brainsRate = this.baseStats.brainsRate,
         this.bonesRate = this.baseStats.bonesRate,
-        this.energyMax = this.baseStats.energyMax + (memory === "spark" ? 5 : 0) + (data.deepRealmClears > 0 ? 10 : 0),
+        this.energyMax = this.baseStats.energyMax + (this.hasSoulMemory("spark") ? 5 : 0) + (data.deepRealmClears > 0 ? 10 : 0),
         this.bloodMax = this.baseStats.bloodMax,
-        this.brainsMax = this.baseStats.brainsMax + (memory === "scholar" ? 50 : 0),
+        this.brainsMax = this.baseStats.brainsMax + (this.hasSoulMemory("scholar") ? 50 : 0),
         this.zombieHealth = (this.baseStats.zombieHealth + (this.persistentData.necropolis?.ossuary ? 2 : 0)) * (rule >= 2 ? 0.5 : 1),
-        this.zombieDamage = (this.baseStats.zombieDamage + (memory === "hunter" ? 1 : 0)) * (rule === 0 ? 0.5 : 1),
+        this.zombieDamage = (this.baseStats.zombieDamage + (this.hasSoulMemory("hunter") ? 1 : 0)) * (rule === 0 ? 0.5 : 1),
         this.zombieSpeed = this.baseStats.zombieSpeed,
         this.zombieCost = this.baseStats.zombieCost * (rule === 1 || rule === 3 ? 2 : 1),
         this.zombieCages = 0,
@@ -1395,17 +1412,17 @@ var Incremancer;
         this.netCooldown = 10
     }
     addEnergy(e) {
-      this.energy += e, this.energy > this.energyMax && (this.energy = this.energyMax)
+      this.energy = Math.max(0, Math.min(this.energyMax, this.energy + e));
     }
     addBlood(e) {
       isNaN(this.persistentData.blood) && (this.persistentData.blood = 0), isNaN(e) || (this.persistentData.blood += e * this.bloodPCMod, this.persistentData.blood > this.bloodMax && (this.persistentData.blood = this.bloodMax, this.constructions.runesmith && this.runicSyphon.percentage > 0 && (this.runicSyphon.blood += e * this.bloodPCMod)), this.runicSyphon.percentage > 0 && (this.runicSyphon.blood += e * this.bloodPCMod * this.runicSyphon.percentage))
     }
     addBrains(e) {
-      if (this.activeSoulMemory === "scholar" && e > 0) {
+      if (this.hasSoulMemory("scholar") && e > 0) {
         const incoming = e * this.brainsPCMod;
         const room = Math.max(0, this.brainsMax - this.persistentData.brains);
         const overflow = Math.max(0, incoming - room);
-        if (Number.isFinite(overflow) && overflow > 0) this.addBones(overflow / 10);
+        if (Number.isFinite(overflow) && overflow > 0) this.addBones(overflow / Math.max(2, 10 - .5 * endgameCount(this.persistentData.deepRealmClears, 20)));
       }
       isNaN(this.persistentData.brains) && (this.persistentData.brains = 0), isNaN(e) || (this.persistentData.brains += e * this.brainsPCMod, this.persistentData.brains > this.brainsMax && (this.persistentData.brains = this.brainsMax, this.constructions.runesmith && this.runicSyphon.percentage > 0 && (this.runicSyphon.brains += e * this.brainsPCMod)), this.runicSyphon.percentage > 0 && (this.runicSyphon.brains += e * this.brainsPCMod * this.runicSyphon.percentage))
     }
@@ -1467,11 +1484,11 @@ var Incremancer;
       if (this.level !== 5 || this.currentState !== this.states.levelCompleted) {
         this._trophyOfferTimerSet = false;
       }
-      this.spells.updateSpells(e), e *= this.gameSpeed, this.hidden && U(e, this.app), this.partFactory.update(e), this.autoRemoveCollectorsHarpies(), this.addEnergy(this.getEnergyRate() * e), this.currentState == this.states.playingLevel && (this.addBones(this.bonesRate * e), this.addBrains(this.brainsRate * e), this.upgrades.updateRunicSyphon(this.runicSyphon), this.lastSave + 3e4 < t && (this.saveData(), this.lastSave = t), this.lastPlayFabSave + 12e5 < t && this.saveToPlayFab(), this.getHumanCount() <= 0 && (this.endLevelTimer < 0 ? (this.isBossStage(this.level) && this.trophies.doesLevelHaveTrophy(this.level) && this.trophies.trophyAquired(this.level), this.prestigePointsEarned = this.prestigePointsForLevel(this.level), this.currentState = this.states.levelCompleted, this.levelResourcesAdded = !1, this.calculateEndLevelBones(), this.calculateEndLevelZombieCages(), this.persistentData.levelsCompleted.includes(this.level) || (this.addPrestigePoints(this.prestigePointsForLevel(this.level)), this.persistentData.levelsCompleted.push(this.level)), this.persistentData.levelUnlocked = this.level + 1, (!this.persistentData.allTimeHighestLevel || this.level > this.persistentData.allTimeHighestLevel) && (this.persistentData.allTimeHighestLevel = this.level, window.kongregate && window.kongregate.stats.submit("level", this.persistentData.allTimeHighestLevel)), this.finishDarkRealm()) : this.endLevelTimer -= e), this.upgrades.updateConstruction(e), this.upgrades.updateAutoUpgrades(), this.creatureFactory.update(e), this.updateNetLauncher(e), this.updateShepherd(e), this.updateDeathRite()), this.currentState == this.states.levelCompleted && (this.startTimer -= e);
+      this.spells.updateSpells(e), e *= this.gameSpeed, this.hidden && U(e, this.app), this.partFactory.update(e), this.autoRemoveCollectorsHarpies(), this.addEnergy(this.getEnergyRate() * e), this.currentState == this.states.playingLevel && (this.addBones(this.bonesRate * e), this.addBrains(this.brainsRate * e), this.upgrades.updateRunicSyphon(this.runicSyphon), this.lastSave + 3e4 < t && (this.saveData(), this.lastSave = t), this.lastPlayFabSave + 12e5 < t && this.saveToPlayFab(), this.getHumanCount() <= 0 && (this.endLevelTimer < 0 ? (this.isBossStage(this.level) && this.trophies.doesLevelHaveTrophy(this.level) && this.trophies.trophyAquired(this.level), this.prestigePointsEarned = this.prestigePointsForLevel(this.level), this.currentState = this.states.levelCompleted, this.levelResourcesAdded = !1, this.calculateEndLevelBones(), this.calculateEndLevelZombieCages(), this.persistentData.levelsCompleted.includes(this.level) || (this.addPrestigePoints(this.prestigePointsForLevel(this.level)), this.persistentData.levelsCompleted.push(this.level)), this.persistentData.levelUnlocked = this.level + 1, (!this.persistentData.allTimeHighestLevel || this.level > this.persistentData.allTimeHighestLevel) && (this.persistentData.allTimeHighestLevel = this.level, window.kongregate && window.kongregate.stats.submit("level", this.persistentData.allTimeHighestLevel)), this.finishDarkRealm(), this.finishChallenge()) : this.endLevelTimer -= e), this.upgrades.updateConstruction(e), this.upgrades.updateAutoUpgrades(), this.creatureFactory.update(e), this.updateNetLauncher(e), this.updateShepherd(e), this.updateDeathRite()), this.currentState == this.states.levelCompleted && (this.startTimer -= e);
       this.currentState == this.states.levelCompleted && this.startTimer < 0 && !(this.isMilestoneStage(this.level) && !this._milestoneHandled) && this.persistentData.autoStart && !this.bossRushMode && !this.trophyHuntMode && this.startLevel(this.level);
       this.currentState == this.states.levelCompleted && this.startTimer < 0 && !(this.isMilestoneStage(this.level) && !this._milestoneHandled) && this.bossRushMode && this.startLevel(Math.ceil((this.level + 1) / 50) * 50),
       this.currentState == this.states.levelCompleted && this.startTimer < 0 && !(this.isMilestoneStage(this.level) && !this._milestoneHandled) && this.trophyHuntMode && this.startLevel(this.level + 5 - this.level % 5),
-      this.currentState == this.states.levelCompleted && (this.startTimer < 0 && (this.isMilestoneStage(this.level) && !this._milestoneHandled ? this.requestMilestone() : this.nextLevel())), this.currentState == this.states.failed && (this.bossRushMode && (this.bossRushMode = !1, this.sendMessage("Boss Rush ended.", "chat-warning")), this.trophyHuntMode && (this.trophyHuntMode = !1, this.sendMessage("Trophy Hunt ended.", "chat-warning")), this.startTimer -= e, this.startTimer < 0 && this.persistentData.autoStart && this.startLevel(this.level - 49)), this.updateStats()
+      this.currentState == this.states.levelCompleted && (this.startTimer < 0 && (this.isMilestoneStage(this.level) && !this._milestoneHandled ? this.requestMilestone() : this.nextLevel())), this.currentState == this.states.failed && (this.bossRushMode && (this.bossRushMode = !1, this.sendMessage("Boss Rush ended.", "chat-warning")), this.trophyHuntMode && (this.trophyHuntMode = !1, this.sendMessage("Trophy Hunt ended.", "chat-warning")), this.startTimer -= e, this.startTimer < 0 && this.persistentData.autoStart && this.startLevel(this.activeChallenge ? this.level : this.level - 49)), this.updateStats()
     }
     calculateEndLevelBones() {
       this.endLevelBones = 0, this.persistentData.boneCollectors > 0 && this.bones.uncollected && (this.endLevelBones = this.bones.uncollected.map((e => e.value)).reduce(((e, t) => e + t), 0), this.addBones(this.endLevelBones));
@@ -1512,6 +1529,7 @@ var Incremancer;
       this.zombieCages > 0 && (this.zombiesInCages += this.zombieCount, this.zombiesInCages > this.zombieCages && (this.zombiesInCages = this.zombieCages))
     }
     autoRemoveCollectorsHarpies() {
+      if (this.activeChallenge?.rule === "energy") return;
       if (this.getEnergyRate() < 0) {
         const e = this.getEnergyRate();
         this.persistentData.harpies > 0 && (this.persistentData.harpies -= Math.ceil(Math.abs(e)), this.persistentData.harpies < 0 && (this.persistentData.harpies = 0)), this.getEnergyRate() < 0 && this.persistentData.spiders > 0 && this.persistentData.spiders--, this.getEnergyRate() < 0 && this.persistentData.boneCollectors > 0 && this.persistentData.boneCollectors--
@@ -1589,7 +1607,7 @@ var Incremancer;
         const distance = Math.hypot(dx, dy);
         const step = 300 * dt;
         if (distance <= step) {
-          const reap = this.activeSoulMemory === "hunter" && shot.empowered && target.health <= target.maxHealth * 0.2;
+          const reap = this.hasSoulMemory("hunter") && shot.empowered && target.health <= target.maxHealth * 0.2;
           const damage = reap ? target.health : this.zombieDamage * 2 + (shot.empowered ? target.maxHealth * 0.08 : 0);
           this.humans.damageHuman(target, Math.min(target.health, damage));
           return false;
@@ -1675,6 +1693,144 @@ var Incremancer;
     get soulMemories() {
       return SOUL_MEMORIES;
     }
+    hasSoulMemory(id) {
+      const memory = SOUL_MEMORIES.find(entry => entry.id === id);
+      return Boolean(memory && this.persistentData.realmSeals >= memory.seals &&
+        (this.persistentData.soulMemory === id || this.hasLegacyUpgrade("livingArchive")));
+    }
+    get challenges() { return ENDGAME_CHALLENGES; }
+    get legacyUpgrades() { return LEGACY_UPGRADES; }
+    runFrontier() {
+      return Math.max(this.persistentData.levelUnlocked || 1, (this.persistentData.levelsCompleted || []).reduce((best, level) => Math.max(best, endgameCount(level)), 0) + 1);
+    }
+    challengeTier(id) {
+      return endgameCount(this.persistentData.challengeClears?.[id], 5);
+    }
+    challengeTiers() {
+      return ENDGAME_CHALLENGES.reduce((sum, challenge) => sum + this.challengeTier(challenge.id), 0);
+    }
+    challengeLevel(id) {
+      const challenge = ENDGAME_CHALLENGES.find(entry => entry.id === id);
+      return challenge ? challenge.frontier + 500 * this.challengeTier(id) : Infinity;
+    }
+    challengeReward(id) {
+      const tier = this.challengeTier(id);
+      const level = Math.max(this.runFrontier(), this.challengeLevel(id));
+      return ENDGAME_CHALLENGES.some(entry => entry.id === id) && tier < 5 ?
+        {level, shards: 3 + 2 * tier, points: endgamePrestigeReward(level, .2 * (1 + .25 * tier))} : {level: 0, shards: 0, points: 0};
+    }
+    get activeChallenge() {
+      const run = this.persistentData.challengeRun;
+      return run && run.level === this.level && run.tier === this.challengeTier(run.id) && run.tier < 5 ?
+        ENDGAME_CHALLENGES.find(entry => entry.id === run.id) || null : null;
+    }
+    canEnterChallenge(id) {
+      return ENDGAME_CHALLENGES.some(entry => entry.id === id) && this.challengeTier(id) < 5 &&
+        !this.persistentData.challengeRun && !this.persistentData.realmTrial &&
+        this.currentState === this.states.playingLevel && this.level === this.runFrontier() && this.level >= this.challengeLevel(id);
+    }
+    enterChallenge(id) {
+      if (!this.canEnterChallenge(id)) return false;
+      this.persistentData.challengeRun = {id, level: this.level, tier: this.challengeTier(id)};
+      this.trophyHuntMode = this.bossRushMode = false;
+      this.startLevel(this.level);
+      this.saveData();
+      return true;
+    }
+    finishChallenge() {
+      const challenge = this.activeChallenge;
+      if (!challenge || this.currentState !== this.states.levelCompleted) return;
+      const tier = this.challengeTier(challenge.id);
+      const reward = {shards: 3 + 2 * tier, points: endgamePrestigeReward(this.level, .2 * (1 + .25 * tier))};
+      delete this.persistentData.challengeRun;
+      this.persistentData.challengeClears = {...this.persistentData.challengeClears, [challenge.id]: tier + 1};
+      this.persistentData.prestigePointsToSpend = (this.persistentData.prestigePointsToSpend || 0) + reward.points;
+      this.upgrades.applyUpgrades();
+      this.sendMessage(challenge.name + " tier " + (tier + 1) + " cleared! +" + reward.shards + " Legacy Shards, +" + reward.points + " prestige points and +5% permanent combat power.", "chat-levelup");
+      this.saveData();
+    }
+    realmReward(level = this.level) {
+      return endgamePrestigeReward(level, .05 * (1 + .1 * endgameCount(this.persistentData.deepRealmClears, 20)));
+    }
+    abandonChallenge() {
+      if (!this.persistentData.challengeRun) return false;
+      delete this.persistentData.challengeRun;
+      this.startLevel(this.level);
+      this.saveData();
+      return true;
+    }
+    deepRealmBonus() {
+      return endgameCount(this.persistentData.deepRealmClears, 20) * (this.hasLegacyUpgrade("riftHeart") ? 20 : 10);
+    }
+    hasLegacyUpgrade(id) {
+      return Boolean(LEGACY_UPGRADES.some(entry => entry.id === id) && this.persistentData.legacyUpgrades?.[id]);
+    }
+    legacyShards() {
+      const challenges = ENDGAME_CHALLENGES.reduce((sum, challenge) => {
+        const tiers = this.challengeTier(challenge.id);
+        return sum + tiers * (tiers + 2);
+      }, 0);
+      const earned = challenges + endgameCount(this.persistentData.deepRealmClears) + endgameCount(this.persistentData.legacyPrestigeRecord);
+      return Math.max(0, earned - endgameCount(this.persistentData.legacySpent));
+    }
+    prestigeLegacyRecord() {
+      const highest = (this.persistentData.levelsCompleted || []).reduce((best, level) => Math.max(best, endgameCount(level)), 0);
+      return Math.max(0, Math.floor(highest / 500) - 1);
+    }
+    prestigeLegacyPreview() {
+      return Math.max(0, this.prestigeLegacyRecord() - endgameCount(this.persistentData.legacyPrestigeRecord));
+    }
+    recordLegacyPrestige() {
+      this.persistentData.legacyPrestigeRecord = Math.max(endgameCount(this.persistentData.legacyPrestigeRecord), this.prestigeLegacyRecord());
+    }
+    legacyRequirements(id) {
+      if (this.progressionLevel < 2500) return "Reach frontier 2500";
+      if (id === "twinCommand" && this.challengeTiers() < 1) return "Clear one challenge tier";
+      if (id === "livingArchive" && !(this.persistentData.realmSeals >= 3)) return "Earn three realm seals";
+      if (id === "battleMemory" && !(this.persistentData.championMasteryKills >= 100)) return "Reach champion mastery rank one";
+      if (id === "riftHeart" && !(this.persistentData.deepRealmClears >= 3)) return "Clear three Deep Realms";
+      return "";
+    }
+    canBuyLegacy(id) {
+      const upgrade = LEGACY_UPGRADES.find(entry => entry.id === id);
+      return Boolean(upgrade && !this.hasLegacyUpgrade(id) && !this.legacyRequirements(id) && this.legacyShards() >= upgrade.cost);
+    }
+    buyLegacy(id) {
+      if (!this.canBuyLegacy(id)) return false;
+      const upgrade = LEGACY_UPGRADES.find(entry => entry.id === id);
+      this.persistentData.legacySpent = endgameCount(this.persistentData.legacySpent) + upgrade.cost;
+      this.persistentData.legacyUpgrades = {...this.persistentData.legacyUpgrades, [id]: true};
+      this.upgrades.applyUpgrades();
+      this.saveData();
+      this.sendMessage("Legacy unlocked: " + upgrade.name, "chat-upgrade");
+      return true;
+    }
+    applyEndgameBonuses() {
+      const rift = 1 + this.deepRealmBonus() / 100;
+      const combat = rift * (1 + .05 * this.challengeTiers());
+      this.zombieHealthPCMod *= combat;
+      this.zombieDamagePCMod *= combat * (this.hasSoulMemory("hunter") ? 1.15 : 1);
+      this.golemHealthPCMod *= combat;
+      this.golemDamagePCMod *= combat;
+      this.bonesPCMod *= rift;
+      this.partsPCMod *= rift;
+      this.energyMax *= rift * (this.hasSoulMemory("spark") ? 1.15 : 1);
+      this.brainsMax *= this.hasSoulMemory("scholar") ? 1.25 : 1;
+      const challenge = this.activeChallenge;
+      if (!challenge) return;
+      const tier = this.persistentData.challengeRun.tier;
+      const penalty = .4 * Math.pow(.85, tier);
+      if (challenge.rule === "health") {
+        this.zombieHealthPCMod *= penalty;
+        this.golemHealthPCMod *= penalty;
+      } else if (challenge.rule === "damage") {
+        this.zombieDamagePCMod *= penalty;
+        this.golemDamagePCMod *= penalty;
+      } else if (challenge.rule === "energy") {
+        this.energyRate *= penalty;
+        this.zombieCost *= 2 + .5 * tier;
+      }
+    }
     attuneMemory(id) {
       const data = this.persistentData;
       const memory = SOUL_MEMORIES.find(entry => entry.id === id);
@@ -1695,7 +1851,7 @@ var Incremancer;
     }
     enterDarkRealm() {
       const data = this.persistentData;
-      if (data.realmTrial || this.level !== data.levelUnlocked || this.level < this.nextRealmLevel) return;
+      if (data.realmTrial || data.challengeRun || this.level !== this.runFrontier() || this.level < this.nextRealmLevel) return;
       data.realmTrial = this.level;
       data.realmRule = this.nextRealmRule;
       this.trophyHuntMode = this.bossRushMode = false;
@@ -1705,12 +1861,13 @@ var Incremancer;
     finishDarkRealm() {
       const data = this.persistentData;
       if (data.realmTrial !== this.level) return;
+      const reward = this.realmReward();
       if (data.realmRule === 3) data.deepRealmClears = (data.deepRealmClears || 0) + 1;
       delete data.realmTrial;
       delete data.realmRule;
       data.realmSeals = (data.realmSeals || 0) + 1;
-      data.prestigePointsToSpend = (data.prestigePointsToSpend || 0) + 25;
-      this.sendMessage("Dark Realm cleared. Earned a realm seal and 25 prestige points.", "chat-levelup");
+      data.prestigePointsToSpend = (data.prestigePointsToSpend || 0) + reward;
+      this.sendMessage("Realm cleared! +1 seal and +" + reward + " prestige points." + (data.deepRealmClears ? " Deep Realm clears also grant permanent power and Legacy Shards." : ""), "chat-levelup");
       this.saveData();
     }
     startLevel(e) {
@@ -1724,6 +1881,7 @@ var Incremancer;
     }
     setupLevel() {
       this.resetMilestonePrompt();
+      if (this.persistentData.challengeRun?.level !== this.level) delete this.persistentData.challengeRun;
       if (this.persistentData.realmTrial !== this.level) delete this.persistentData.realmTrial;
       this.endLevelTimer = this.endLevelDelay, N(), this.particles.initialize(), this.humans.populate(), this.zombies.populate(), this.graveyard.initialize(), setTimeout(Z, 10), this.upgrades.applyUpgrades(), this.upgrades.updateRuneEffects(), this.partFactory.applyGenerators(), this.creatures.populate(), this.skeleton.populate(), function(){const spells = new SpellSystem; spells.spells.forEach(s => { if (s.active) { s.end(); spells.applySpellBuffEnd(s, this); s.start(); spells.applySpellBuffStart(s, this); } })}.call(this), this.addStartLevelResources(), this.populateStats(), SpiderCollector.instance && (SpiderCollector.instance.spiderTotalBones = 0, SpiderCollector.instance.spiderTotalParts = 0), this.chatLog.forEach(function(m) { m.count = 1 })
       this.riteSouls = this.constructions.funeraryUrn && this.riteCapacity ? 5 : 0;
@@ -1787,7 +1945,8 @@ var Incremancer;
     }
     prestige() {
       if (this.persistentData.prestigePointsEarned > 0) {
-        this.persistentData.levelUnlocked = 1, this.persistentData.autoUpgrades = [], this.persistentData.blood = 0, this.persistentData.brains = 0, this.persistentData.bones = 0, this.persistentData.parts = 0, this.persistentData.generators = [], this.persistentData.bonesTotal = 0, this.persistentData.upgrades = this.persistentData.upgrades.filter((e => e.costType == this.upgrades.costs.prestigePoints)), this.persistentData.constructions = [], this.persistentData.boneCollectors = 0, this.persistentData.currentConstruction = !1, this.persistentData.harpies = 0, this.persistentData.spiders = 0, this.persistentData.graveyardZombies = 1, this.persistentData.prestigePointsToSpend += this.persistentData.prestigePointsEarned, this.persistentData.prestigePointsEarned = 0, this.persistentData.runes = { life: { blood: 0, brains: 0, bones: 0 }, death: { blood: 0, brains: 0, bones: 0 } }, this.persistentData.vipEscaped = [], this.persistentData.creatureLevels = [], this.persistentData.creatureAutobuild = [], this.persistentData.levelsCompleted = [], this.persistentData.runeshatter = 0, this.persistentData.activeSpellBuffs = [], this.zombiesInCages = 0, this.autoconstruction = !1, this.levelResourcesAdded = !1, this.gigazombies = !1, this.runeEffects = {
+        this.recordLegacyPrestige();
+        this.persistentData.levelUnlocked = 1, this.persistentData.autoUpgrades = [], this.persistentData.blood = 0, this.persistentData.brains = 0, this.persistentData.bones = 0, this.persistentData.parts = 0, this.persistentData.generators = [], this.persistentData.bonesTotal = 0, this.persistentData.upgrades = this.persistentData.upgrades.filter(e => e.costType == this.upgrades.costs.prestigePoints || this.hasLegacyUpgrade("battleMemory") && [124, 125, 126].includes(e.id)), this.persistentData.constructions = [], this.persistentData.boneCollectors = 0, this.persistentData.currentConstruction = !1, this.persistentData.harpies = 0, this.persistentData.spiders = 0, this.persistentData.graveyardZombies = 1, this.persistentData.prestigePointsToSpend += this.persistentData.prestigePointsEarned, this.persistentData.prestigePointsEarned = 0, this.persistentData.runes = { life: { blood: 0, brains: 0, bones: 0 }, death: { blood: 0, brains: 0, bones: 0 } }, this.persistentData.vipEscaped = [], this.persistentData.creatureLevels = [], this.persistentData.creatureAutobuild = [], this.persistentData.levelsCompleted = [], this.persistentData.runeshatter = 0, this.persistentData.activeSpellBuffs = [], this.zombiesInCages = 0, this.autoconstruction = !1, this.levelResourcesAdded = !1, this.gigazombies = !1, this.runeEffects = {
           attackSpeed: 1,
           critChance: 0,
           critDamage: 0,
@@ -2495,7 +2654,7 @@ var Incremancer;
       for (let e = 0; e < this.gameModel.persistentData.constructions.length; e++) this.applyConstructionUpgrade(this.gameModel.persistentData.constructions[e]);
       const e = (new TrophyDef).getAquiredTrophyList();
       for (let t = 0; t < e.length; t++) this.applyUpgrade(e[t], e[t].rank);
-      this.skeleton.applyUpgrades(),
+      this.skeleton.applyUpgrades(), this.gameModel.applyEndgameBonuses(),
         this.gameModel.bloodMax *= this.gameModel.bloodStorePCMod,
         this.gameModel.brainsMax *= this.gameModel.brainsStorePCMod,
         this.gameModel.zombieDamage *= this.gameModel.zombieDamagePCMod,
@@ -4098,10 +4257,13 @@ var Incremancer;
       if (model.energy < model.zombieCost) return;
       model.energy -= model.zombieCost;
       this.createZombie(e, t, false);
-      if (model.activeSoulMemory === "spark" && model.zombieCost > 0) {
+      if (model.hasSoulMemory("spark") && model.zombieCost > 0) {
         const data = model.persistentData;
         data.sparkSummons = ((data.sparkSummons || 0) + 1) % 3;
-        if (data.sparkSummons === 0) this.createZombie(e + 8, t, false);
+        if (data.sparkSummons === 0) {
+          const twins = Math.min(3, 1 + Math.floor(endgameCount(data.deepRealmClears, 20) / 5));
+          for (let twin = 1; twin <= twins; twin++) this.createZombie(e + 8 * twin, t, false);
+        }
       }
     }
     spawnAllZombies(e, t) {
@@ -4580,7 +4742,7 @@ var Incremancer;
       this.skeletons = e, this.aliveSkeletons = [], this.lootChance = .00125, this.persistent.level > 10 * this.model.level && (this.lootChance *= 1.85), this.persistent.level > 5 * this.model.level && (this.lootChance *= 1.65), this.persistent.level > 2 * this.model.level && (this.lootChance *= 1.33), this.persistent.level < this.model.level / 2 && (this.lootChance *= .2), this.persistent.level < this.model.level && (this.lootChance *= .33);
       this.activeChampionPath = this.model.constructions.championCollege ? this.selectedChampionPath() : null;
       this.activeChampionProfile = this.championProfile(this.activeChampionPath);
-      for (const unit of this.skeletons) if (unit.championProfile || this.activeChampionProfile) this.configureChampion(unit);
+      for (const unit of this.skeletons) this.configureChampion(unit);
     }
     spawnCreature() {
       let e;
@@ -4599,13 +4761,16 @@ var Incremancer;
       if (x !== undefined) e.position.set(x, y), e.zIndex = y;
     }
     skeletonTimer() {
-      return this.aliveSkeletons.filter(s => !s.netSkeleton).length < this.persistent.skeletons ? this.spawnTimer : 0
+      return this.aliveSkeletons.filter(s => !s.netSkeleton).length < this.championCount() ? this.spawnTimer : 0
+    }
+    championCount() {
+      return this.persistent.skeletons > 0 ? this.persistent.skeletons + (this.model.hasLegacyUpgrade("twinCommand") ? 1 : 0) : 0;
     }
     update(e) {
       this.aliveHumans = this.humans.aliveHumans, this.graveyardAttackers = this.humans.graveyardAttackers, this.aliveZombies = this.zombies.aliveZombies, this.aliveSkeletons = [], this.spellTimer -= e;
       for (let t = 0; t < this.skeletons.length; t++) this.skeletons[t].visible && (this.updateCreature(this.skeletons[t], e), this.skeletons[t].flags.dead || (this.aliveZombies.push(this.skeletons[t]), this.aliveSkeletons.push(this.skeletons[t])));
       const permSkeletons = this.aliveSkeletons.filter(s => !s.netSkeleton).length;
-      permSkeletons < this.persistent.skeletons && (this.spawnTimer -= e, this.spawnTimer < 0 && (this.spawnCreature(), this.spawnTimer = this.respawnTime)), this.lastKillingBlow -= e;
+      permSkeletons < this.championCount() && (this.spawnTimer -= e, this.spawnTimer < 0 && (this.spawnCreature(), this.spawnTimer = this.respawnTime)), this.lastKillingBlow -= e;
       if (this.model.persistentData.autoSellGear == !0 && this.aliveSkeletons.length > 0) { this.destroyAllItems() };
       if (this.model.persistentData.autoSellGearLegendary == !0 && this.aliveSkeletons.length > 0) { this.destroyAllItemsLegendary() };
     }
@@ -4978,7 +5143,18 @@ var Incremancer;
       }
       const e = [];
       for (let t = 0; t < this.creatures.length; t++) this.model.constructions.monsterFactory ? this.creatures[t].flags.dead || this.creatures[t].netGolem ? (this.discardedSprites.push(this.creatures[t]), g.removeChild(this.creatures[t])) : (e.push(this.creatures[t]), this.creatures[t].x = this.graveyard.sprite.x, this.creatures[t].zIndex = this.creatures[t].y = this.graveyard.sprite.y + (this.graveyard.level > 2 ? 8 : 0), this.creatures[t].target = null, this.creatures[t].state = be.lookingForTarget) : (this.discardedSprites.push(this.creatures[t]), g.removeChild(this.creatures[t]));
-      this.creatures = e, this.aliveCreatures = [], this.creatureFactory.spawnSavedCreatures()
+      this.creatures = e, this.aliveCreatures = [];
+      for (const unit of this.creatures) this.refreshCreatureStats(unit);
+      this.creatureFactory.spawnSavedCreatures();
+    }
+    refreshCreatureStats(unit) {
+      const definition = this.creatureFactory.creatures.find(creature => creature.type === unit.creatureType);
+      if (!definition || unit.netGolem) return;
+      const ratio = unit.maxHealth > 0 ? Math.min(1, Math.max(0, unit.health / unit.maxHealth)) : 1;
+      const stats = this.creatureFactory.statsAtLevel(definition, unit.level);
+      unit.maxHealth = stats.health;
+      unit.health = stats.health * ratio;
+      unit.attackDamage = stats.damage;
     }
     spawnCreature(e, t, s, i, a, r) {
       if (this.model.creatureCount >= this.model.creatureLimit) return;
@@ -6852,7 +7028,7 @@ var Incremancer;
     }, e.$watch(function() { return Boolean(c.model._milestonePending && !c.confirmCallback); }, function(pending) {
       if (pending) c.showAscensionPrompt(true);
     }), c.closeSidePanels = function() {
-      c.currentShopFilter = "blood", c.currentConstructionFilter = "available", c.graveyardTab = "minions", c.factoryTab = "parts", c.sidePanels.options = !1, c.sidePanels.graveyard = !1, c.sidePanels.runesmith = !1, c.sidePanels.prestige = !1, c.sidePanels.construction = !1, c.sidePanels.shop = !1, c.sidePanels.open = !1, c.sidePanels.factory = !1, c.sidePanels.spiders = !1, c.spidersTab = "strapping", c.levelSelect.shown = !1
+      c.currentShopFilter = "blood", c.currentConstructionFilter = "available", c.graveyardTab = "minions", c.factoryTab = "parts", c.sidePanels.options = !1, c.sidePanels.graveyard = !1, c.sidePanels.runesmith = !1, c.sidePanels.prestige = !1, c.sidePanels.construction = !1, c.sidePanels.shop = !1, c.sidePanels.open = !1, c.sidePanels.factory = !1, c.sidePanels.spiders = !1, c.sidePanels.challenges = !1, c.spidersTab = "strapping", c.levelSelect.shown = !1
     }, c.openSidePanel = function(e) {
       switch (c.closeSidePanels(), e) {
         case "shop":
@@ -6872,6 +7048,9 @@ var Incremancer;
           break;
         case "prestige":
           c.upgrades = h.prestigeUpgrades.filter((e => 0 == e.cap || c.currentRank(e) < e.cap)), c.upgrades.push(...h.prestigeUpgrades.filter((e => 0 !== e.cap && c.currentRank(e) >= e.cap))), c.upgrades = c.upgrades.filter((e => 115 !== e.id)), c.sidePanels.prestige = !0;
+          break;
+        case "challenges":
+          c.sidePanels.challenges = !0;
           break;
         case "options":
           c.sidePanels.options = !0, c.model.downloadSaveGame();
@@ -7896,7 +8075,9 @@ var Incremancer;
     return {
       templateUrl: "./templates/championshold.html?v=" + FORK_VERSION
     }
-  })).directive("factoryMenu", (function() {
+  })).directive("challengesMenu", (function() { return {
+    templateUrl: "./templates/challengesmenu.html?v=" + FORK_VERSION
+  }; })).directive("factoryMenu", (function() {
     return {
       templateUrl: "./templates/factorymenu.html?v=" + FORK_VERSION
     }

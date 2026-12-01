@@ -1,0 +1,28 @@
+<div class="shop challenges-panel" ng-if="zm.sidePanels.challenges">
+  <div class="shop-title"><h2>Challenges</h2><button ng-click="zm.closeSidePanels()">Close</button></div>
+  <div class="endgame-scroll">
+  <p>Three paths beyond level 2500. Each challenge has five tiers, with a higher frontier and stronger penalty each time. Entering restarts your current frontier battle; it does not reset your run.</p>
+  <div class="challenge-summary">
+    <strong>{{zm.model.challengeTiers()}} / 15 tiers cleared</strong>
+    <p>Permanent challenge bonus: +{{zm.model.challengeTiers() * 5}}% zombie and golem health/damage.</p>
+    <p>Legacy Shards: <strong>{{zm.model.legacyShards()|whole}}</strong> · Spend them on permanent unlocks in Prestige → Legacy.</p>
+  </div>
+  <section class="active-challenge" ng-if="zm.model.activeChallenge">
+    <h3>Active: {{zm.model.activeChallenge.name}} · Tier {{zm.model.persistentData.challengeRun.tier + 1}}</h3>
+    <p>Clear this battle to claim the tier. Leaving this level or abandoning the attempt grants no reward.</p>
+    <button ng-if="zm.model.currentState == zm.model.states.failed" ng-click="zm.model.startLevel(zm.model.level)">Retry challenge</button>
+    <button ng-click="zm.model.abandonChallenge()">Abandon challenge</button>
+  </section>
+  <article class="challenge-card" ng-repeat="challenge in zm.model.challenges">
+    <h3>{{challenge.name}} <span>· {{zm.model.challengeTier(challenge.id)}} / 5</span></h3>
+    <p>{{challenge.description}}</p>
+    <div ng-if="zm.model.challengeTier(challenge.id) < 5">
+      <p>Next: tier {{zm.model.challengeTier(challenge.id) + 1}} · frontier {{zm.model.challengeLevel(challenge.id)}} or higher.</p>
+      <p>Reward at level {{zm.model.challengeReward(challenge.id).level}}: <strong>{{zm.model.challengeReward(challenge.id).points|whole}} prestige points</strong>, <strong>{{zm.model.challengeReward(challenge.id).shards}} Legacy Shards</strong> and +5% permanent combat power.</p>
+      <p ng-if="!zm.model.canEnterChallenge(challenge.id)">Start the required frontier battle to enter. Realm trials and other challenges must be finished or left first.</p>
+      <button ng-click="zm.model.enterChallenge(challenge.id); zm.closeSidePanels()" ng-disabled="!zm.model.canEnterChallenge(challenge.id)">Enter {{challenge.name}}</button>
+    </div>
+    <p ng-if="zm.model.challengeTier(challenge.id) >= 5"><strong>All five tiers mastered</strong></p>
+  </article>
+  </div>
+</div>
