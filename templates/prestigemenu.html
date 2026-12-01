@@ -8,6 +8,11 @@
   <h3>Prestige now to unlock {{zm.model.persistentData.prestigePointsEarned|whole}} prestige points</h3>
   <p class="prestige-info">This will reset your game progress but grant you powerful prestige points to spend.</p>
   <button ng-click="zm.doPrestige();" ng-disabled="zm.model.persistentData.prestigePointsEarned <= 0">Prestige Now</button>
+  <section class="deferred-ascension" ng-if="zm.model.canAscend()">
+    <h3>Ascension available</h3>
+    <p>You cleared an Ascension milestone in this run. You can ascend now, even if you previously chose Resume. Ascension resets your run, prestige upgrades, champion level and equipment; Necropolis buildings and champion mastery remain.</p>
+    <button ng-click="zm.showAscensionPrompt(false)">Ascend</button>
+  </section>
   <p class="prestige-info">You currently have <strong>{{zm.model.persistentData.prestigePointsToSpend|whole}}</strong> prestige points to spend</p>
   <div class="upgrades">
     <div class="upgrade">

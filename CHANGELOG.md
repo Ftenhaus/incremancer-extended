@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1 — Deferred Ascension
+
+- Fixed a stale milestone trigger that could suppress the Ascension dialog after choosing Resume and replaying the milestone.
+- After clearing level 2500 or another Ascension milestone in the current run, use Prestige → Ascend at any later point in that run. Cancelling leaves the run untouched. Eligibility resets after prestige or Ascension.
+
 ## 1.6.0 — Champion paths and midgame projects
 
 - New construction goals at frontiers 1000, 1150, 1350 and 1500: Champion War College, Relic Forge, Ossified Treasury and Soul Crucible. The Upcoming tab previews frontier buildings and their missing prerequisites.

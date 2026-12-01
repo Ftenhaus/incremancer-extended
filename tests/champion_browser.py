@@ -93,7 +93,7 @@ try:
           return m.skeleton.selectedChampionPath()==='arcanist' && m.skeleton.championProgress().rank===rank &&
             !m.constructions.championCollege && !m.persistentData.upgrades.some(r=>[124,125,126].includes(r.id));
         }""")
-        assert page.evaluate("""()=>{const m=game().model,rank=m.skeleton.championProgress().rank;m.ascend();
+        assert page.evaluate("""()=>{const m=game().model,rank=m.skeleton.championProgress().rank;m.persistentData.levelsCompleted=[2500];m.ascend();
           return m.skeleton.selectedChampionPath()==='arcanist' && m.skeleton.championProgress().rank===rank && !m.constructions.championCollege;
         }""")
         assert not errors, errors

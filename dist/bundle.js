@@ -46,7 +46,7 @@ const CHAMPION_PATHS = Object.freeze([
   {id: "arcanist", name: "Arcanist", description: "Every eight game seconds, fire dark orbs at up to three nearby enemies for 75% attack damage each."}
 ]);
 const CHAMPION_MASTERY = Object.freeze([100, 250, 500, 1000, 2000]);
-const FORK_VERSION = "v1.6.0";
+const FORK_VERSION = "v1.6.1";
 const FORK_VERSION_DATE = "2026-12-01";
 console.log("[Incremancer Extended] " + FORK_VERSION + " (" + FORK_VERSION_DATE + ")");
 var Incremancer;
@@ -1471,7 +1471,7 @@ var Incremancer;
       this.currentState == this.states.levelCompleted && this.startTimer < 0 && !(this.isMilestoneStage(this.level) && !this._milestoneHandled) && this.persistentData.autoStart && !this.bossRushMode && !this.trophyHuntMode && this.startLevel(this.level);
       this.currentState == this.states.levelCompleted && this.startTimer < 0 && !(this.isMilestoneStage(this.level) && !this._milestoneHandled) && this.bossRushMode && this.startLevel(Math.ceil((this.level + 1) / 50) * 50),
       this.currentState == this.states.levelCompleted && this.startTimer < 0 && !(this.isMilestoneStage(this.level) && !this._milestoneHandled) && this.trophyHuntMode && this.startLevel(this.level + 5 - this.level % 5),
-      this.currentState == this.states.levelCompleted && (this.startTimer < 0 && (this.isMilestoneStage(this.level) && !this._milestoneHandled ? (this._milestonePending = true) : this.nextLevel())), this.currentState == this.states.failed && (this.bossRushMode && (this.bossRushMode = !1, this.sendMessage("Boss Rush ended.", "chat-warning")), this.trophyHuntMode && (this.trophyHuntMode = !1, this.sendMessage("Trophy Hunt ended.", "chat-warning")), this.startTimer -= e, this.startTimer < 0 && this.persistentData.autoStart && this.startLevel(this.level - 49)), this.updateStats()
+      this.currentState == this.states.levelCompleted && (this.startTimer < 0 && (this.isMilestoneStage(this.level) && !this._milestoneHandled ? this.requestMilestone() : this.nextLevel())), this.currentState == this.states.failed && (this.bossRushMode && (this.bossRushMode = !1, this.sendMessage("Boss Rush ended.", "chat-warning")), this.trophyHuntMode && (this.trophyHuntMode = !1, this.sendMessage("Trophy Hunt ended.", "chat-warning")), this.startTimer -= e, this.startTimer < 0 && this.persistentData.autoStart && this.startLevel(this.level - 49)), this.updateStats()
     }
     calculateEndLevelBones() {
       this.endLevelBones = 0, this.persistentData.boneCollectors > 0 && this.bones.uncollected && (this.endLevelBones = this.bones.uncollected.map((e => e.value)).reduce(((e, t) => e + t), 0), this.addBones(this.endLevelBones));
@@ -1723,6 +1723,7 @@ var Incremancer;
       this._milestoneHandled = false, this.level++, this.currentState = this.states.playingLevel, this.setupLevel(), this.updatePlayingLevel(), this.persistentData.autoRelease && this.releaseCagedZombies()
     }
     setupLevel() {
+      this.resetMilestonePrompt();
       if (this.persistentData.realmTrial !== this.level) delete this.persistentData.realmTrial;
       this.endLevelTimer = this.endLevelDelay, N(), this.particles.initialize(), this.humans.populate(), this.zombies.populate(), this.graveyard.initialize(), setTimeout(Z, 10), this.upgrades.applyUpgrades(), this.upgrades.updateRuneEffects(), this.partFactory.applyGenerators(), this.creatures.populate(), this.skeleton.populate(), function(){const spells = new SpellSystem; spells.spells.forEach(s => { if (s.active) { s.end(); spells.applySpellBuffEnd(s, this); s.start(); spells.applySpellBuffStart(s, this); } })}.call(this), this.addStartLevelResources(), this.populateStats(), SpiderCollector.instance && (SpiderCollector.instance.spiderTotalBones = 0, SpiderCollector.instance.spiderTotalParts = 0), this.chatLog.forEach(function(m) { m.count = 1 })
       this.riteSouls = this.constructions.funeraryUrn && this.riteCapacity ? 5 : 0;
@@ -1797,6 +1798,7 @@ var Incremancer;
       }
     }
     ascend() {
+      if (!this.canAscend()) return false;
       this.persistentData.ascensionLevel = (this.persistentData.ascensionLevel || 0) + 1;
       this.persistentData.levelUnlocked = 1, this.persistentData.autoUpgrades = [], this.persistentData.blood = 0, this.persistentData.brains = 0, this.persistentData.bones = 0, this.persistentData.parts = 0, this.persistentData.generators = [], this.persistentData.bonesTotal = 0, this.persistentData.upgrades = [], this.persistentData.constructions = [], this.persistentData.boneCollectors = 0, this.persistentData.currentConstruction = !1, this.persistentData.harpies = 0, this.persistentData.spiders = 0, this.persistentData.graveyardZombies = 1, this.persistentData.prestigePointsToSpend = 0, this.persistentData.prestigePointsEarned = 0, this.persistentData.runes = { life: { blood: 0, brains: 0, bones: 0 }, death: { blood: 0, brains: 0, bones: 0 } }, this.persistentData.vipEscaped = [], this.persistentData.creatureLevels = [], this.persistentData.creatureAutobuild = [], this.persistentData.levelsCompleted = [], this.persistentData.runeshatter = 0, this.persistentData.activeSpellBuffs = [], this.persistentData.trophies = [], this.persistentData.rememberedMinions = null, this.zombiesInCages = 0, this.autoconstruction = !1, this.levelResourcesAdded = !1, this.gigazombies = !1, this.runeEffects = {
         attackSpeed: 1,
@@ -1963,6 +1965,18 @@ var Incremancer;
     }
     isMilestoneStage(e) {
       return e >= 2500 && e % 500 === 0
+    }
+    canAscend() {
+      return (this.persistentData.levelsCompleted || []).some(level => this.isMilestoneStage(level));
+    }
+    resetMilestonePrompt() {
+      this._milestonePending = false;
+      this._milestoneDialogOpen = false;
+      this._milestoneHandled = false;
+    }
+    requestMilestone() {
+      if (this.currentState === this.states.levelCompleted && this.isMilestoneStage(this.level) && !this._milestoneDialogOpen)
+        this._milestonePending = true;
     }
     levelInfo(e) {
       return {
@@ -6807,33 +6821,36 @@ var Incremancer;
       return i.persistent
     }, c.spells = a, c.keysPressed = Y, c.files = [], c.messageTimer = 4, c.message = !1, c.lastUpdate = 0, c.sidePanels = {}, c.upgrades = [], c.currentShopFilter = "blood", c.currentConstructionFilter = "available", c.graveyardTab = "minions", c.trophyTab = "all", c.factoryTab = "parts", c.factoryStats = {}, c.moveTooltip = d, c.confirmMessage = "", c.confirmCancel = function() {
       c.confirmCallback = !1
-    }, e.$watch(function() { return c.model._milestonePending }, function(v) {
-      if (v && !c.confirmCallback) {
+    }, c.showAscensionPrompt = function(fromMilestone) {
+      if (c.confirmCallback || !c.model.canAscend()) return;
+      c.model._milestonePending = false;
+      c.model._milestoneDialogOpen = true;
+      const nextAsc = (c.model.persistentData.ascensionLevel || 0) + 1;
+      c.confirmMessage = (fromMilestone ? "MILESTONE — Level " + c.model.level : "ASCENSION AVAILABLE") +
+        "\n\nAscend: full reset with " + Math.pow(2, nextAsc) + "x tick speed, " + Math.pow(2, nextAsc) +
+        "x stats and " + (Math.pow(.5, nextAsc) * 100) + "% upgrade costs.\n" +
+        "This resets your run, prestige upgrades, champion level and equipment. Necropolis buildings and champion mastery remain.\n\n" +
+        "You can postpone Ascension and return to it in the Prestige menu during this run.";
+      const close = function() {
         c.model._milestonePending = false;
-        var asc = c.model.persistentData.ascensionLevel || 0;
-        var nextAsc = asc + 1;
-        c.confirmMessage = "MILESTONE \u2014 Level " + c.model.level +
-          "\n\nChoose your path:\n\u2022 Resume: Continue playing\n\u2022 Ascend: Full reset with " +
-          Math.pow(2, nextAsc) + "x tick speed, " + Math.pow(2, nextAsc) + "x stats, " +
-          (Math.pow(0.5, nextAsc) * 100) + "% costs";
-        c.confirmCallback = function() {
-          c.model._milestoneHandled = true;
-          c.model.nextLevel();
-          c.confirmCallback = false;
-          c.confirmCallback2 = false;
-          c.confirmLabel = false;
-          c.confirmLabel2 = false;
-        };
-        c.confirmCallback2 = function() {
-          c.model.ascend();
-          c.confirmCallback = false;
-          c.confirmCallback2 = false;
-          c.confirmLabel = false;
-          c.confirmLabel2 = false;
-        };
-        c.confirmLabel = "Resume";
-        c.confirmLabel2 = "Ascend";
-      }
+        c.model._milestoneDialogOpen = false;
+        c.confirmCallback = false;
+        c.confirmCallback2 = false;
+        c.confirmLabel = false;
+        c.confirmLabel2 = false;
+      };
+      c.confirmCallback = function() {
+        close();
+        if (fromMilestone) c.model.nextLevel();
+      };
+      c.confirmCallback2 = function() {
+        close();
+        c.model.ascend();
+      };
+      c.confirmLabel = fromMilestone ? "Resume" : "Cancel";
+      c.confirmLabel2 = "Ascend";
+    }, e.$watch(function() { return Boolean(c.model._milestonePending && !c.confirmCallback); }, function(pending) {
+      if (pending) c.showAscensionPrompt(true);
     }), c.closeSidePanels = function() {
       c.currentShopFilter = "blood", c.currentConstructionFilter = "available", c.graveyardTab = "minions", c.factoryTab = "parts", c.sidePanels.options = !1, c.sidePanels.graveyard = !1, c.sidePanels.runesmith = !1, c.sidePanels.prestige = !1, c.sidePanels.construction = !1, c.sidePanels.shop = !1, c.sidePanels.open = !1, c.sidePanels.factory = !1, c.sidePanels.spiders = !1, c.spidersTab = "strapping", c.levelSelect.shown = !1
     }, c.openSidePanel = function(e) {

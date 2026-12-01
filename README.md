@@ -67,6 +67,7 @@ Open `http://localhost:8000`. The shipped bundle runs directly in the browser.
 | `node tools/simulate-economy.mjs` | Prestige income at different budgets and ascension levels |
 | `python3 tests/release_browser.py` | Chromium playtest with prepared saves, combat, file import/export and reload |
 | `python3 tests/champion_browser.py` | Champion paths, construction, research, mastery, prestige and reload |
+| `python3 tests/ascension_browser.py` | Milestone replay, deferred Ascension, cancel, reload and queued dialogs |
 
 The browser test requires Python Playwright and Chromium. CI uses Node.js 22 for the regression suite. Balance assumptions and formulas are recorded in the [balance audit](docs/balance-audit.md).
 Set `PLAYWRIGHT_CHANNEL=msedge` to run browser checks with an installed Microsoft Edge instead of Playwright Chromium.
