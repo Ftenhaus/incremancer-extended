@@ -7204,7 +7204,7 @@ var Incremancer;
       c.model.persistentData.autoSellGearLegendary ? c.model.persistentData.autoSellGearLegendary = !1 : c.model.persistentData.autoSellGearLegendary = !0
     }, c.toggleTabAuto = function(panel) {
       var items = c.upgrades;
-      var allOn = items.every(function(u) { return u.auto || u.autoLevel; });
+      var allOn = c.isTabAutoOn(panel);
       if (panel === "factory" && c.factoryTab === "creatures") {
         for (var i = 0; i < items.length; i++) {
           items[i].autobuild = allOn ? 0 : c.model.creatureLimit;

@@ -2,6 +2,46 @@ import {extract, source} from '../tools/balance-runtime.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+
+test('factory creature automation toggles independently of level automation and persists targets', () => {
+  const toggle = extract('c.toggleTabAuto = function(panel)', 'c,panel');
+  const isOn = extract('c.isTabAutoOn = function(panel)', 'c,panel');
+  for (const autoLevel of [false, true]) {
+    const creatures = [{id: 0, autobuild: 2, autoLevel}, {id: 1, autobuild: 5, autoLevel}];
+    const controller = {
+      factoryTab: 'creatures', upgrades: creatures,
+      model: {creatureLimit: 10, persistentData: {creatureAutobuild: [2, 5]}}
+    };
+    controller.isTabAutoOn = panel => isOn(controller, panel);
+    for (const target of [0, 10, 0]) {
+      toggle(controller, 'factory');
+      assert.deepEqual(creatures.map(creature => creature.autobuild), [target, target]);
+      assert.deepEqual(controller.model.persistentData.creatureAutobuild, [target, target]);
+      assert.equal(controller.isTabAutoOn('factory'), target > 0);
+      assert.ok(creatures.every(creature => creature.autoLevel === autoLevel));
+    }
+    creatures[0].autobuild = 3;
+    toggle(controller, 'factory');
+    assert.ok(creatures.every(creature => creature.autobuild === 10));
+  }
+});
+
+test('factory tab automation reads only the setting belonging to the active tab', () => {
+  const toggle = extract('c.toggleTabAuto = function(panel)', 'c,panel');
+  const isOn = extract('c.isTabAutoOn = function(panel)', 'c,panel');
+  for (const [factoryTab, field, other] of [['parts', 'auto', 'autoLevel'], ['level', 'autoLevel', 'auto']]) {
+    const controller = {factoryTab, upgrades: [{[field]: false, [other]: true, autobuild: 4}]};
+    controller.isTabAutoOn = panel => isOn(controller, panel);
+    for (const expected of [true, false]) {
+      toggle(controller, 'factory');
+      assert.equal(controller.upgrades[0][field], expected);
+      assert.equal(controller.isTabAutoOn('factory'), expected);
+      assert.equal(controller.upgrades[0][other], true);
+      assert.equal(controller.upgrades[0].autobuild, 4);
+    }
+  }
+});
+
 const hp=extract('getMaxHealth(e) {','e');
 const prestige=extract('calculateWithPrestigeRankBonus(e, t) {','e,t');
 const bulk=extract('function l(e, t, s, i) {','e,t,s,i');
