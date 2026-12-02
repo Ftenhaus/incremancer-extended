@@ -54,13 +54,18 @@ const ENDGAME_CHALLENGES = Object.freeze([
 const LEGACY_UPGRADES = Object.freeze([
   {id: "twinCommand", name: "Twin Command", cost: 6, description: "After recruiting the champion, field a second ordinary champion with the same equipment and chosen path."},
   {id: "livingArchive", name: "Living Archive", cost: 8, description: "All unlocked Soul Archive memories and their abilities are active together."},
-  {id: "battleMemory", name: "Battle Memory", cost: 10, description: "Keep Martial Drills, Soul Resonance and Swift Rituals after prestige. Rebuild their buildings to activate them. Ascension still resets research."},
+  {id: "battleMemory", name: "Battle Memory", cost: 10, description: "Keep Martial Drills, Soul Resonance and Swift Rituals after prestige. Rebuild their buildings to activate them. Ascension resets research unless you own Immortal Knowledge."},
   {id: "riftHeart", name: "Rift Heart", cost: 12, description: "Double each Deep Realm clear's permanent bonuses from 10% to 20%. Applies to previous clears too."}
 ]);
 const ASCENSION_UPGRADES = Object.freeze([
   {id: "autoShop", name: "Eternal Auto Shop", cost: 1, description: "Keep Auto Shop unlocked through prestige and Ascension. Remember selected shop and prestige upgrades, including capped selections."},
   {id: "autoConstruction", name: "Eternal Construction", cost: 1, description: "Keep Auto Construction unlocked and remember its on/off setting through resets. Enabled automation waits for future building unlocks."},
-  {id: "autoFactory", name: "Eternal Factory", cost: 1, description: "Permanently unlock factory automation and retain generator, creature leveling and auto-build selections. Factory buildings and resources are still required."}
+  {id: "autoFactory", name: "Eternal Factory", cost: 1, description: "Permanently unlock factory automation and retain generator, creature leveling and auto-build selections. Factory buildings and resources are still required."},
+  {id: "eternalChampion", name: "Undying Companion", cost: 1, description: "Recruit a Skeleton Champion immediately and after every Ascension, without spending trophies. Starts at level 1 with normal XP gain; later trophy offers still improve XP gain."},
+  {id: "eternalArsenal", name: "Soulbound Arsenal", cost: 3, description: "Keep all champion gear, equipped items and saved gear sets through Ascension. Champion level, XP and talents still reset. Requires a recruited champion to use the gear."},
+  {id: "eternalResearch", name: "Immortal Knowledge", cost: 2, description: "Keep Martial Drills, Soul Resonance and Swift Rituals through prestige AND Ascension. Rebuild their buildings to activate them. Does not stack with Battle Memory."},
+  {id: "swiftConstruction", name: "Grave Architects", cost: 1, description: "Construction progresses twice as fast, including projects already underway. Total material costs stay the same; resources are consumed twice as quickly."},
+  {id: "necroticIndustry", name: "Necrotic Industry", cost: 2, description: "Permanently multiply bone collection and parts income by 1.5, including factory production and offline factory income. Multiplies with champion, Deep Realm and other income bonuses."}
 ]);
 const COMBAT_GROUPS = Object.freeze([
   ["zombies", "Zombies"], ["skeleton", "Skeletons"], ["golem1", "Earth Golems"], ["golem2", "Air Golems"],
@@ -77,8 +82,8 @@ function endgameCount(value, cap = 1e6) {
 function endgamePrestigeReward(level, fraction) {
   return Math.max(25, Math.round(level * (level + 1) / 2 * fraction));
 }
-const FORK_VERSION = "v1.9.0";
-const FORK_VERSION_DATE = "2026-12-01";
+const FORK_VERSION = "v1.10.0";
+const FORK_VERSION_DATE = "2026-12-02";
 console.log("[Incremancer Extended] " + FORK_VERSION + " (" + FORK_VERSION_DATE + ")");
 var Incremancer;
 (() => {
@@ -1769,11 +1774,40 @@ var Incremancer;
     buyAscension(id) {
       if (!this.canBuyAscension(id)) return false;
       this.persistentData.ascensionUpgrades = {...this.persistentData.ascensionUpgrades, [id]: true};
+      this.ensureAscensionChampion();
       this.captureAscensionAutomation();
       this.upgrades.applyUpgrades();
       this.restoreAscensionAutomation();
       this.saveData();
       return true;
+    }
+    ensureAscensionChampion() {
+      if (this.hasAscensionUpgrade("eternalChampion") && !(this.skeleton.persistent.skeletons > 0)) {
+        this.skeleton.persistent.skeletons = 1;
+        this.skeleton.persistent.xpRate = 1;
+      }
+    }
+    keepsChampionResearch(ascending = false) {
+      return this.hasAscensionUpgrade("eternalResearch") || !ascending && this.hasLegacyUpgrade("battleMemory");
+    }
+    resetAscensionChampion() {
+      const champion = this.skeleton.persistent;
+      champion.talentReset = true;
+      champion.talentPoints = 0;
+      champion.level = 1;
+      champion.xp = 0;
+      champion.xpRate = 0;
+      champion.skeletons = 0;
+      if (!this.hasAscensionUpgrade("eternalArsenal")) {
+        champion.items = [];
+        champion.gearSetEquipped = -1;
+        champion.gearSets = [];
+        champion.currItemId = 0;
+      }
+      this.skeleton.talents = [];
+      this.persistentData.skeletonTalents = [];
+      for (const unit of this.skeleton.skeletons) unit.flags.dead = true;
+      this.ensureAscensionChampion();
     }
     factoryAutomationEnabled() {
       return this.autoUpgrades || this.hasAscensionUpgrade("autoFactory");
@@ -1925,6 +1959,10 @@ var Incremancer;
       this.golemDamagePCMod *= combat;
       this.bonesPCMod *= rift;
       this.partsPCMod *= rift;
+      if (this.hasAscensionUpgrade("necroticIndustry")) {
+        this.bonesPCMod *= 1.5;
+        this.partsPCMod *= 1.5;
+      }
       this.energyMax *= rift * (this.hasSoulMemory("spark") ? 1.15 : 1);
       this.brainsMax *= this.hasSoulMemory("scholar") ? 1.25 : 1;
       const challenge = this.activeChallenge;
@@ -2147,7 +2185,7 @@ var Incremancer;
       if (this.persistentData.prestigePointsEarned > 0) {
         this.captureAscensionAutomation();
         this.recordLegacyPrestige();
-        this.persistentData.levelUnlocked = 1, this.persistentData.autoUpgrades = [], this.persistentData.blood = 0, this.persistentData.brains = 0, this.persistentData.bones = 0, this.persistentData.parts = 0, this.persistentData.generators = [], this.persistentData.bonesTotal = 0, this.persistentData.upgrades = this.persistentData.upgrades.filter(e => e.costType == this.upgrades.costs.prestigePoints || this.hasLegacyUpgrade("battleMemory") && [124, 125, 126].includes(e.id)), this.persistentData.constructions = [], this.persistentData.boneCollectors = 0, this.persistentData.currentConstruction = !1, this.persistentData.harpies = 0, this.persistentData.spiders = 0, this.persistentData.graveyardZombies = 1, this.persistentData.prestigePointsToSpend += this.persistentData.prestigePointsEarned, this.persistentData.prestigePointsEarned = 0, this.persistentData.runes = { life: { blood: 0, brains: 0, bones: 0 }, death: { blood: 0, brains: 0, bones: 0 } }, this.persistentData.vipEscaped = [], this.persistentData.creatureLevels = [], this.persistentData.creatureAutobuild = [], this.persistentData.savedCreatures = [], this.persistentData.levelsCompleted = [], this.persistentData.runeshatter = 0, this.persistentData.activeSpellBuffs = [], this.zombiesInCages = 0, this.autoconstruction = !1, this.levelResourcesAdded = !1, this.gigazombies = !1, this.runeEffects = {
+        this.persistentData.levelUnlocked = 1, this.persistentData.autoUpgrades = [], this.persistentData.blood = 0, this.persistentData.brains = 0, this.persistentData.bones = 0, this.persistentData.parts = 0, this.persistentData.generators = [], this.persistentData.bonesTotal = 0, this.persistentData.upgrades = this.persistentData.upgrades.filter(e => e.costType == this.upgrades.costs.prestigePoints || this.keepsChampionResearch() && [124, 125, 126].includes(e.id)), this.persistentData.constructions = [], this.persistentData.boneCollectors = 0, this.persistentData.currentConstruction = !1, this.persistentData.harpies = 0, this.persistentData.spiders = 0, this.persistentData.graveyardZombies = 1, this.persistentData.prestigePointsToSpend += this.persistentData.prestigePointsEarned, this.persistentData.prestigePointsEarned = 0, this.persistentData.runes = { life: { blood: 0, brains: 0, bones: 0 }, death: { blood: 0, brains: 0, bones: 0 } }, this.persistentData.vipEscaped = [], this.persistentData.creatureLevels = [], this.persistentData.creatureAutobuild = [], this.persistentData.savedCreatures = [], this.persistentData.levelsCompleted = [], this.persistentData.runeshatter = 0, this.persistentData.activeSpellBuffs = [], this.zombiesInCages = 0, this.autoconstruction = !1, this.levelResourcesAdded = !1, this.gigazombies = !1, this.runeEffects = {
           attackSpeed: 1,
           critChance: 0,
           critDamage: 0,
@@ -2161,14 +2199,14 @@ var Incremancer;
       if (!this.canAscend()) return false;
       this.captureAscensionAutomation();
       this.persistentData.ascensionLevel = (this.persistentData.ascensionLevel || 0) + 1;
-      this.persistentData.levelUnlocked = 1, this.persistentData.autoUpgrades = [], this.persistentData.blood = 0, this.persistentData.brains = 0, this.persistentData.bones = 0, this.persistentData.parts = 0, this.persistentData.generators = [], this.persistentData.bonesTotal = 0, this.persistentData.upgrades = [], this.persistentData.constructions = [], this.persistentData.boneCollectors = 0, this.persistentData.currentConstruction = !1, this.persistentData.harpies = 0, this.persistentData.spiders = 0, this.persistentData.graveyardZombies = 1, this.persistentData.prestigePointsToSpend = 0, this.persistentData.prestigePointsEarned = 0, this.persistentData.runes = { life: { blood: 0, brains: 0, bones: 0 }, death: { blood: 0, brains: 0, bones: 0 } }, this.persistentData.vipEscaped = [], this.persistentData.creatureLevels = [], this.persistentData.creatureAutobuild = [], this.persistentData.savedCreatures = [], this.persistentData.levelsCompleted = [], this.persistentData.runeshatter = 0, this.persistentData.activeSpellBuffs = [], this.persistentData.trophies = [], this.persistentData.rememberedMinions = null, this.zombiesInCages = 0, this.autoconstruction = !1, this.levelResourcesAdded = !1, this.gigazombies = !1, this.runeEffects = {
+      this.persistentData.levelUnlocked = 1, this.persistentData.autoUpgrades = [], this.persistentData.blood = 0, this.persistentData.brains = 0, this.persistentData.bones = 0, this.persistentData.parts = 0, this.persistentData.generators = [], this.persistentData.bonesTotal = 0, this.persistentData.upgrades = this.persistentData.upgrades.filter(e => this.keepsChampionResearch(true) && [124, 125, 126].includes(e.id)), this.persistentData.constructions = [], this.persistentData.boneCollectors = 0, this.persistentData.currentConstruction = !1, this.persistentData.harpies = 0, this.persistentData.spiders = 0, this.persistentData.graveyardZombies = 1, this.persistentData.prestigePointsToSpend = 0, this.persistentData.prestigePointsEarned = 0, this.persistentData.runes = { life: { blood: 0, brains: 0, bones: 0 }, death: { blood: 0, brains: 0, bones: 0 } }, this.persistentData.vipEscaped = [], this.persistentData.creatureLevels = [], this.persistentData.creatureAutobuild = [], this.persistentData.savedCreatures = [], this.persistentData.levelsCompleted = [], this.persistentData.runeshatter = 0, this.persistentData.activeSpellBuffs = [], this.persistentData.trophies = [], this.persistentData.rememberedMinions = null, this.zombiesInCages = 0, this.autoconstruction = !1, this.levelResourcesAdded = !1, this.gigazombies = !1, this.runeEffects = {
         attackSpeed: 1,
         critChance: 0,
         critDamage: 0,
         damageReduction: 1,
         healthRegen: 0,
         damageReflection: 0
-      }, this.bossFailCount = 0, this.bossRushMode = !1, this.bossRushOffered = !1, this.boneCollectors.update(.1), this.partFactory.generatorsApplied = [], this.creatureFactory.updateAutoBuild(), this.creatureFactory.resetLevels(), this.skeleton.persistent.talentReset = !0, this.skeleton.persistent.talentPoints = 0, this.skeleton.persistent.level = 1, this.skeleton.persistent.items = [], this.skeleton.persistent.gearSetEquipped = -1, this.skeleton.persistent.gearSets = [], this.skeleton.persistent.currItemId = 0, this.skeleton.persistent.xp = 0, this.skeleton.persistent.xpRate = 0, this.skeleton.persistent.skeletons = 0, this.skeleton.talents = [], this.persistentData.skeletonTalents = [], this.level = 1, this.currentState = this.states.prestiged, function(){const spells = new SpellSystem; spells.spells.forEach(s => { if (s.active) { s.active = !1; s.end(); } })}.call(this), this.setupLevel(), this.saveData();
+      }, this.bossFailCount = 0, this.bossRushMode = !1, this.bossRushOffered = !1, this.boneCollectors.update(.1), this.partFactory.generatorsApplied = [], this.creatureFactory.updateAutoBuild(), this.creatureFactory.resetLevels(), this.resetAscensionChampion(), this.level = 1, this.currentState = this.states.prestiged, function(){const spells = new SpellSystem; spells.spells.forEach(s => { if (s.active) { s.active = !1; s.end(); } })}.call(this), this.setupLevel(), this.saveData();
     }
     //o
     saveData() {
@@ -2259,6 +2297,7 @@ var Incremancer;
     }
     updatePersistentData() {
       this.migrateGearAutosell();
+      this.ensureAscensionChampion();
       this.persistentData.constructions || (this.persistentData.constructions = []), this.persistentData.generators || (this.persistentData.generators = []), this.persistentData.parts || (this.persistentData.parts = 0), this.persistentData.creatureLevels || (this.persistentData.creatureLevels = []), this.persistentData.creatureAutobuild || (this.persistentData.creatureAutobuild = []), this.persistentData.savedCreatures || (this.persistentData.savedCreatures = []), this.persistentData.levelsCompleted || (this.persistentData.levelsCompleted = []), this.persistentData.saveCreated || (this.persistentData.saveCreated = Date.now()), void 0 === this.persistentData.particles && (this.persistentData.particles = !0), this.persistentData.runeshatter || (this.persistentData.runeshatter = 0), this.creatureFactory.updateAutoBuild();
       this.restoreAscensionAutomation();
     }
@@ -3508,9 +3547,27 @@ var Incremancer;
       this.gameModel.autoShatter && this.doShatter()
     }
     updateConstruction(e) {
-      if ((this.gameModel.persistentData.currentConstruction || this.gameModel.autoconstruction) && this.gameModel.persistentData.currentConstruction.state != this.constructionStates.paused)
-        if (this.gameModel.persistentData.currentConstruction) this.constructionTickTimer -= e, this.constructionTickTimer < 0 && (this.constructionTickTimer = 1, this.consumeResources(this.gameModel.persistentData.currentConstruction.costPerTick) ? (this.gameModel.persistentData.currentConstruction.state = this.constructionStates.building, this.gameModel.persistentData.currentConstruction.timeRemaining -= 1, this.gameModel.persistentData.currentConstruction.timeRemaining <= 0 && this.completeConstruction()) : this.gameModel.persistentData.currentConstruction.state = this.constructionStates.autoPaused);
-        else if (this.gameModel.autoconstruction) {
+      const project = this.gameModel.persistentData.currentConstruction;
+      if (project) {
+        if (project.state === this.constructionStates.paused) return;
+        const speed = this.gameModel.hasAscensionUpgrade("swiftConstruction") ? 2 : 1;
+        this.constructionTickTimer -= e * speed;
+        // Catch up at high Ascension speeds without spending beyond a finished project.
+        for (let ticks = 0; this.constructionTickTimer < 0 && ticks < EXTENDED_BULK_LIMIT; ticks++) {
+          this.constructionTickTimer += 1;
+          if (!this.consumeResources(project.costPerTick)) {
+            project.state = this.constructionStates.autoPaused;
+            this.constructionTickTimer = 1;
+            return;
+          }
+          project.state = this.constructionStates.building;
+          if (--project.timeRemaining <= 0) {
+            this.constructionTickTimer = 1;
+            this.completeConstruction();
+            return;
+          }
+        }
+      } else if (this.gameModel.autoconstruction) {
         const e = this.getAvailableConstructions();
         if (!e || 0 == e.length) {
           if (!this.gameModel.hasAscensionUpgrade("autoConstruction")) this.gameModel.autoconstruction = false;

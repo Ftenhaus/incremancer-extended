@@ -3,11 +3,11 @@
   <div class="endgame-scroll">
     <p><strong>{{zm.model.ascensionPoints()}} Ascension Points</strong> available · {{zm.model.persistentData.ascensionLevel || 0}} Ascensions completed.</p>
     <p>Earn one point per Ascension. Previous Ascensions already count. Purchases survive every reset and reload.</p>
-    <p>Keep automation unlocked and remember your selections. Buildings, materials, purchased upgrade ranks and minions must still be earned again. Buying an unlock does not turn its automation on.</p>
+    <p>Choose permanent automation, a returning champion, soulbound gear, retained research or stronger production. Buildings and materials must still be earned again. Automation unlocks remember your selections and do not turn automation on.</p>
     <article class="legacy-card" ng-repeat="upgrade in zm.model.ascensionUpgrades">
       <h3>{{upgrade.name}}</h3>
       <p>{{upgrade.description}}</p>
-      <button ng-click="zm.model.buyAscension(upgrade.id)" ng-disabled="!zm.model.canBuyAscension(upgrade.id)">{{zm.model.hasAscensionUpgrade(upgrade.id) ? 'Owned permanently' : 'Buy · ' + upgrade.cost + ' Ascension Point'}}</button>
+      <button ng-click="zm.model.buyAscension(upgrade.id)" ng-disabled="!zm.model.canBuyAscension(upgrade.id)">{{zm.model.hasAscensionUpgrade(upgrade.id) ? 'Owned permanently' : 'Buy · ' + upgrade.cost + ' Ascension Point' + (upgrade.cost === 1 ? '' : 's')}}</button>
     </article>
   </div>
 </div>

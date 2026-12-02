@@ -30,8 +30,9 @@ history. Show battle-total damage alongside the live DPS reading.
 
 One point is earned per completed Ascension; existing ascensionLevel credits
 old saves automatically. Balance is rank less the cost of owned shop upgrades.
-Each of the three upgrades costs one point, validates affordability and can
-only be bought once. Purchases survive prestige, Ascension and reload.
+Each upgrade validates its listed cost and can only be bought once. Purchases
+survive prestige, Ascension and reload. The original three automation upgrades
+each cost one point.
 
 - Eternal Auto Shop permanently unlocks shop automation and remembers selected
   normal/prestige upgrade IDs, including selected upgrades that reached cap.
@@ -43,12 +44,37 @@ only be bought once. Purchases survive prestige, Ascension and reload.
   resources must still be earned; creatures cannot auto-build before the factory
   exists. Targets are clamped to the current creature limit on restore.
 
-No shop upgrade grants purchased ranks, buildings, materials or minions. Settings
-remain opt-in. Factory automation does not silently unlock shop automation.
+Automation upgrades do not grant purchased ranks, buildings, materials or minions.
+Settings remain opt-in. Factory automation does not silently unlock shop automation.
 Capture owned preferences before a reset and save; restore after load/battle
 setup. Auto Shop retains cap selections without retrying invalid purchases.
 Keep shop and prestige ID lists separate because the baseline has reused IDs.
 Covered Auto Shop/Auto Construction prestige unlocks are hidden and cannot be
 repurchased automatically. Full resets clear saved golems and ongoing creature
-builds, and remove ordinary champion sprites until the champion is recruited
-again; restoring automation never carries paid units across a full reset.
+builds, and remove ordinary champion sprites. Restoring automation never carries
+paid units across a full reset.
+
+## Additional Ascension upgrades (1.10.0)
+
+- **Undying Companion (1 point):** if not already recruited, grant one champion
+  with XP rate 1 without consuming trophies. Apply on purchase, load/import and
+  after Ascension. Existing earned XP rates are preserved until Ascension.
+- **Soulbound Arsenal (3 points):** Ascension retains inventory objects, equipped
+  flags, gear sets, selected set and the next item ID. Level, XP, talent ranks and
+  trophy-based XP improvements still reset. Does not recruit a champion. Autosell
+  preferences still apply, so retained unequipped items may be salvaged normally.
+- **Immortal Knowledge (2 points):** preserve upgrade IDs 124–126 through both
+  resets, retaining exact ranks. Battle Memory alone still covers only prestige.
+  The champion profile requires rebuilt buildings; purchases do not stack ranks.
+- **Grave Architects (1 point):** construction tick interval is 0.5 game seconds
+  instead of 1. Each tick consumes the same fraction of the full resource cost.
+  Catch up multiple ticks at high game speeds, bounded to 1000 per update. Stop
+  at completion, respect manual pause, and discard resource-starved time so it
+  cannot build a free backlog. Current projects benefit immediately.
+- **Necrotic Industry (2 points):** multiply final bone/parts income modifiers by
+  1.5 after ordinary upgrades, champion and Deep Realm bonuses. Modifiers rebuild
+  from base on every refresh, preventing compounding. The factory offline quote
+  uses the same parts modifier. Direct fixed starting resources are unaffected.
+
+Ascension discards old champion actors even when Undying Companion is owned;
+the next champion spawns using the reset stats and retained equipment.

@@ -12,7 +12,7 @@ function fixture() {
     level: 2500, currentState: 'playing', states: {playingLevel: 'playing', levelCompleted: 'complete', prestiged: 'prestiged'},
     persistentData: {levelUnlocked: 2500, levelsCompleted: [], upgrades: [], constructions: [], prestigePointsEarned: 1, prestigePointsToSpend: 0, bonesTotal: 0},
     baseStats: {energyRate: 1, brainsRate: 0, bonesRate: 0, energyMax: 10, bloodMax: 1000, brainsMax: 50, zombieHealth: 100, zombieDamage: 10, zombieCost: 10, zombieSpeed: 10, construction: 0, boneCollectorCapacity: 10},
-    runicSyphon: {}, skeleton: {persistent: {skeletons: 1}}, boneCollectors: {update() {}}, partFactory: {generatorsApplied: []},
+    runicSyphon: {}, skeleton: {persistent: {skeletons: 1}, skeletons: []}, boneCollectors: {update() {}}, partFactory: {generatorsApplied: []},
     creatureFactory: {updateAutoBuild() {}, resetLevels() {}},
     upgrades: {costs: {prestigePoints: 'prestigePoints'}, applyUpgrades() {m.resetToBaseStats(); m.applyEndgameBonuses();}},
     saveData() {}, sendMessage() {}, setupLevel() {m.resetMilestonePrompt();},

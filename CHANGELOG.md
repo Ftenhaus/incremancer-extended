@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.0 — More Ascension rewards
+
+- Five new permanent Ascension purchases: Undying Companion (1 point), Soulbound Arsenal (3), Immortal Knowledge (2), Grave Architects (1) and Necrotic Industry (2).
+- Undying Companion recruits a champion without spending trophies, including after Ascension. Soulbound Arsenal retains gear, equipment and gear sets through Ascension while champion levels, XP and talents still reset. Immortal Knowledge preserves the three champion research upgrades through both resets; buildings must be rebuilt to activate them.
+- Grave Architects doubles construction speed without changing total material costs. Construction now catches up across multiple ticks at high game speeds and stops charging at completion or when resources run out. Necrotic Industry adds a final 1.5× multiplier to collected bones and parts income, including offline factory production.
+- Existing purchases, point balances and Legacy unlocks remain compatible. All new effects are permanent, optional purchases; none are enabled for existing saves automatically.
+
 ## 1.9.0 — Gear autosell rarity filters
 
 - Options → Gear Autosell Filter lets you select Common, Rare, Epic, Legendary, Ancient, Divine and Chaos independently. A master switch pauses autosell without changing your selection; an empty selection keeps all gear.

@@ -59,7 +59,8 @@ Spend shards in **Prestige → Legacy** on **Twin Command** (second champion),
 **Living Archive** (all unlocked memories active together), **Battle Memory**
 (keep champion research after prestige), or **Rift Heart** (double Deep Realm
 bonuses). These purchases survive Ascension. Battle Memory does not preserve
-research through Ascension, and research still requires its buildings.
+research through Ascension unless you also own Immortal Knowledge, and research
+still requires its buildings.
 
 Realm rewards now scale with the triangular level budget. At level 2500 with no
 previous Deep Realm clears a trial pays **156,313 prestige points**, rather than
@@ -84,7 +85,7 @@ plague appear separately. Battle totals and DPS reset when a battle starts.
 
 Each completed Ascension earns **one Ascension Point**. Existing Ascensions
 already count. Open **Ascension** in the right-hand menu to buy permanent
-automation; each unlock costs one point:
+upgrades. The three automation unlocks each cost one point:
 
 - **Eternal Auto Shop:** keep shop automation and selected shop/prestige upgrades.
 - **Eternal Construction:** keep construction automation and its on/off setting.
@@ -95,6 +96,20 @@ unlocked, but ranks, buildings, materials and minions must still be earned
 again. Settings remain opt-in. Factory automation does not require Eternal Auto
 Shop and cannot build creatures before the Creature Factory is rebuilt.
 See the [combat and automation notes](docs/combat-stats-automation.md).
+
+Five more permanent upgrades give you choices beyond automation:
+
+| Upgrade | Ascension Points | Effect |
+| --- | --- | --- |
+| Undying Companion | 1 | Recruit the Skeleton Champion immediately and after Ascension, without spending trophies. Normal trophy offers can still improve XP gain. |
+| Soulbound Arsenal | 3 | Retain all gear, equipped items and saved gear sets through Ascension. Champion level, XP and talents reset; recruitment is still required. |
+| Immortal Knowledge | 2 | Retain all three champion research ranks through prestige and Ascension. Their buildings must be rebuilt. Does not stack with Battle Memory. |
+| Grave Architects | 1 | Double construction speed, including current projects. Total material costs are unchanged; resource consumption is faster. |
+| Necrotic Industry | 2 | Multiply bone collection and parts income by 1.5, including offline factory production. Stacks multiplicatively with other income bonuses. |
+
+Undying Companion returns at level 1 with normal XP gain after Ascension.
+Soulbound Arsenal does not disable your saved autosell filter; unequipped
+items of selected rarities can still be salvaged when the champion is alive.
 
 ## Gear autosell
 
@@ -139,6 +154,7 @@ Open `http://localhost:8000`. The shipped bundle runs directly in the browser.
 | `python3 tests/endgame_browser.py` | Real challenge victory, Legacy purchases, old-save credit and reset boundaries |
 | `python3 tests/combat_automation_browser.py` | Live damage attribution, stats layout, Ascension Shop and permanent automation |
 | `python3 tests/gear_autosell_browser.py` | Rarity filters, old-save migration, equipped protection, salvage XP and reset persistence |
+| `python3 tests/ascension_shop_browser.py` | New Ascension purchases, retained gear/research, high-speed construction, income and reload |
 
 The browser test requires Python Playwright and Chromium. CI uses Node.js 22 for the regression suite. Balance assumptions and formulas are recorded in the [balance audit](docs/balance-audit.md).
 Set `PLAYWRIGHT_CHANNEL=msedge` to run browser checks with an installed Microsoft Edge instead of Playwright Chromium.

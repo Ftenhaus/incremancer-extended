@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-export const source=readFileSync(new URL('../dist/bundle.js',import.meta.url),'utf8');
+export const source=readFileSync(new URL('../dist/bundle.js',import.meta.url),'utf8').replace(/\r\n/g,'\n');
 // Extract only pure arithmetic methods from the trusted local bundle.
 export function extract(signature,args){
  const start=source.indexOf(signature);
