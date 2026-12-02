@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.0 — Abyss Expeditions
+
+- New Abyss menu previews at frontier 3000. Ashen Forge, Starless Sea and Glass Citadel open at current-run frontiers 3500, 4000 and 4500. Each has five tiers, with requirements rising by 500 levels, reaching frontier 6500.
+- Expeditions contain three battles at the entry level. Choose War Banner, Borrowed Sun or Ember Pact between battles; repeated boons stack. Final sovereigns have amplified HP, visible names and unique healing or energy-drain pulses. Sovereigns cannot escape as VIPs, and rewards require their actual defeat.
+- Each newly conquered tier pays level-scaled prestige points, Legacy Shards and Abyss Embers. Spend Embers on five ranks each of Crown of Ruin, Soul Engine and Everlight Lantern. Equip one relic for permanent combat, production or energy bonuses; cleared tiers, currency and relics survive all resets.
+- Auto Start waits for expedition choices, explicit retries and final victory. Reload and save import restore the correct expedition level and phase. Leaving its level or resetting abandons an unfinished route without expedition rewards. Realms, challenges and expeditions cannot overlap.
+
 ## 1.10.0 — More Ascension rewards
 
 - Five new permanent Ascension purchases: Undying Companion (1 point), Soulbound Arsenal (3), Immortal Knowledge (2), Grave Architects (1) and Necrotic Industry (2).

@@ -1,0 +1,53 @@
+<div class="shop abyss-panel" ng-if="zm.sidePanels.abyss">
+  <div class="shop-title"><h2>Abyss Expeditions</h2><button ng-click="zm.closeSidePanels()">Close</button></div>
+  <div class="endgame-scroll">
+    <p>Three battles. Two choices. One sovereign. Five tiers per world, reaching frontier 6500. Expedition progress waits for your choices, even with Auto Start enabled.</p>
+    <p><strong>{{zm.model.persistentData.abyssEmbers || 0}} Abyss Embers</strong> · Relics, Embers and cleared tiers survive prestige and Ascension. An unfinished expedition is abandoned on reset or when you leave its level.</p>
+    <section class="active-challenge" ng-if="zm.model.activeAbyss">
+      <h3>{{zm.model.activeAbyss.name}} · Tier {{zm.model.persistentData.abyssRun.tier + 1}} · Battle {{zm.model.persistentData.abyssRun.stage + 1}} / 3</h3>
+      <p>{{zm.model.activeAbyss.description}}</p>
+      <p>Defender health and attack: ×{{zm.model.abyssEnemyPower()|number:2}}. Final boss HP receives another ×{{8 + 2 * zm.model.persistentData.abyssRun.tier}}.</p>
+      <p ng-if="zm.model.abyssBoss &amp;&amp; !zm.model.abyssBoss.flags.dead"><strong>{{zm.model.activeAbyss.boss}}</strong> · {{zm.model.abyssBoss.health|whole}} / {{zm.model.abyssBoss.maxHealth|whole}} HP</p>
+      <p ng-if="zm.model.persistentData.abyssRun.boons.length">Chosen boons: <span ng-repeat="id in zm.model.persistentData.abyssRun.boons track by $index">{{id === 'war' ? 'War Banner' : id === 'spark' ? 'Borrowed Sun' : 'Ember Pact'}}{{$last ? '' : ', '}}</span>. Repeated boons stack.</p>
+      <div ng-if="zm.model.persistentData.abyssRun.phase === 'choice'">
+        <h3>Battle won · Choose your next boon</h3>
+        <p>Clear all three battles to earn expedition rewards. These boons last only for this expedition.</p>
+        <article class="challenge-card" ng-repeat="boon in zm.model.abyssBoons">
+          <h4>{{boon.name}}</h4><p>{{boon.description}}</p>
+          <button ng-click="zm.model.chooseAbyssBoon(boon.id)">Choose {{boon.name}}</button>
+        </article>
+      </div>
+      <div ng-if="zm.model.persistentData.abyssRun.phase === 'victory'">
+        <h3>Sovereign defeated!</h3>
+        <p>Claimed {{zm.model.abyssReward(zm.model.activeAbyss.id).embers}} Embers, {{zm.model.abyssReward(zm.model.activeAbyss.id).shards}} Legacy Shards and {{zm.model.abyssReward(zm.model.activeAbyss.id).points|whole}} prestige points. This world's relic is now available.</p>
+        <button ng-click="zm.model.leaveAbyss()">Return to campaign</button>
+      </div>
+      <button ng-if="zm.model.currentState === zm.model.states.failed" ng-click="zm.model.retryAbyss()">Retry expedition battle</button>
+      <button ng-if="zm.model.persistentData.abyssRun.phase !== 'victory'" ng-click="zm.model.leaveAbyss()">Abandon expedition</button>
+    </section>
+    <div ng-if="!zm.model.activeAbyss">
+      <article class="challenge-card abyss-world" ng-repeat="world in zm.model.abyssWorlds">
+        <h3>{{world.name}} · {{zm.model.abyssTier(world.id)}} / 5</h3>
+        <p>{{world.description}}</p>
+        <p>Final sovereign: <strong>{{world.boss}}</strong>.</p>
+        <div ng-if="zm.model.abyssTier(world.id) < 5">
+          <p>Next tier requires frontier {{zm.model.abyssLevel(world.id)}}. Start your current frontier battle to enter; other trials must be finished first.</p>
+          <p>Final reward: <strong>{{zm.model.abyssReward(world.id).embers}} Embers</strong>, {{zm.model.abyssReward(world.id).shards}} Legacy Shards and {{zm.model.abyssReward(world.id).points|whole}} prestige points. Ember Pacts add extra Embers.</p>
+          <button ng-click="zm.model.enterAbyss(world.id)" ng-disabled="!zm.model.canEnterAbyss(world.id)">Explore {{world.name}}</button>
+        </div>
+        <p ng-if="zm.model.abyssTier(world.id) === 5"><strong>All five sovereign tiers conquered</strong></p>
+      </article>
+    </div>
+    <section class="abyss-relics">
+      <h3>Relic forge · One equipped relic</h3>
+      <p>Each world's first victory unlocks its relic. Spend Embers on five permanent ranks. Change or upgrade relics outside expeditions. Army bonuses reach surviving units at the next battle.</p>
+      <article class="legacy-card" ng-repeat="relic in zm.model.abyssRelics">
+        <h4>{{relic.name}} · Rank {{zm.model.relicRank(relic.id)}} / 5</h4>
+        <p>{{relic.description}}</p>
+        <p ng-if="!zm.model.abyssTier(relic.world)">Defeat the sovereign of {{relic.world === 'forge' ? 'Ashen Forge' : relic.world === 'sea' ? 'Starless Sea' : 'Glass Citadel'}} to unlock.</p>
+        <button ng-click="zm.model.upgradeRelic(relic.id)" ng-disabled="!zm.model.canUpgradeRelic(relic.id)">{{zm.model.relicRank(relic.id) === 5 ? 'Maximum rank' : 'Upgrade · ' + zm.model.relicCost(relic.id) + ' Embers'}}</button>
+        <button ng-click="zm.model.equipRelic(relic.id)" ng-disabled="zm.model.persistentData.abyssRun || !zm.model.relicRank(relic.id) || zm.model.persistentData.abyssRelic === relic.id">{{zm.model.persistentData.abyssRelic === relic.id ? 'Equipped' : 'Equip'}}</button>
+      </article>
+    </section>
+  </div>
+</div>

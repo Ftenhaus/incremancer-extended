@@ -2,6 +2,8 @@
   <div class="shop-title"><h2>Challenges</h2><button ng-click="zm.closeSidePanels()">Close</button></div>
   <div class="endgame-scroll">
   <p>Three paths beyond level 2500. Each challenge has five tiers, with a higher frontier and stronger penalty each time. Entering restarts your current frontier battle; it does not reset your run.</p>
+  <p>Beyond frontier 3500, Abyss Expeditions add three-battle routes, sovereign bosses and permanent relics.</p>
+  <button ng-if="zm.model.progressionLevel >= 3000" ng-click="zm.openSidePanel('abyss')">Abyss Expeditions</button>
   <div class="challenge-summary">
     <strong>{{zm.model.challengeTiers()}} / 15 tiers cleared</strong>
     <p>Permanent challenge bonus: +{{zm.model.challengeTiers() * 5}}% zombie and golem health/damage.</p>
@@ -19,7 +21,7 @@
     <div ng-if="zm.model.challengeTier(challenge.id) < 5">
       <p>Next: tier {{zm.model.challengeTier(challenge.id) + 1}} · frontier {{zm.model.challengeLevel(challenge.id)}} or higher.</p>
       <p>Reward at level {{zm.model.challengeReward(challenge.id).level}}: <strong>{{zm.model.challengeReward(challenge.id).points|whole}} prestige points</strong>, <strong>{{zm.model.challengeReward(challenge.id).shards}} Legacy Shards</strong> and +5% permanent combat power.</p>
-      <p ng-if="!zm.model.canEnterChallenge(challenge.id)">Start the required frontier battle to enter. Realm trials and other challenges must be finished or left first.</p>
+      <p ng-if="!zm.model.canEnterChallenge(challenge.id)">Start the required frontier battle to enter. Realm trials, expeditions and other challenges must be finished or left first.</p>
       <button ng-click="zm.model.enterChallenge(challenge.id); zm.closeSidePanels()" ng-disabled="!zm.model.canEnterChallenge(challenge.id)">Enter {{challenge.name}}</button>
     </div>
     <p ng-if="zm.model.challengeTier(challenge.id) >= 5"><strong>All five tiers mastered</strong></p>

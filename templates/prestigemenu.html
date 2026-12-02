@@ -12,7 +12,7 @@
   <p class="prestige-info" ng-if="zm.model.prestigeLegacyPreview() > 0">This prestige also records a new frontier milestone: <strong>+{{zm.model.prestigeLegacyPreview()}} Legacy Shards</strong>. Each new cleared block of 500 levels from level 1000 improves your lifetime prestige record.</p>
   <section class="deferred-ascension" ng-if="zm.model.canAscend()">
     <h3>Ascension available</h3>
-    <p>You cleared an Ascension milestone in this run. You can ascend now, even if you previously chose Resume. Ascension resets your run, prestige upgrades, champion level and equipment; Necropolis buildings and champion mastery remain.</p>
+    <p>You cleared an Ascension milestone in this run. You can ascend now, even if you previously chose Resume. Ascension resets your run, prestige upgrades and champion level; purchased preservation upgrades apply. Permanent unlocks, relics and champion mastery remain.</p>
     <button ng-click="zm.showAscensionPrompt(false)">Ascend</button>
   </section>
   <p class="prestige-info">You currently have <strong>{{zm.model.persistentData.prestigePointsToSpend|whole}}</strong> prestige points to spend</p>
@@ -22,7 +22,7 @@
   </section>
   <section class="legacy-shop" ng-if="zm.model.progressionLevel >= 1000">
     <h3>Legacy · {{zm.model.legacyShards()|whole}} Shards</h3>
-    <p>Permanent unlocks that survive prestige and Ascension. Earn shards from challenge tiers, Deep Realms and new prestige frontier records. Repeating an old prestige record gives no extra shards.</p>
+    <p>Permanent unlocks that survive prestige and Ascension. Earn shards from challenge tiers, Abyss victories, Deep Realms and new prestige frontier records. Repeating an old prestige record gives no extra shards.</p>
     <article ng-repeat="legacy in zm.model.legacyUpgrades" class="legacy-card">
       <h4>{{legacy.name}}</h4>
       <p>{{legacy.description}}</p>

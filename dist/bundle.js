@@ -67,6 +67,24 @@ const ASCENSION_UPGRADES = Object.freeze([
   {id: "swiftConstruction", name: "Grave Architects", cost: 1, description: "Construction progresses twice as fast, including projects already underway. Total material costs stay the same; resources are consumed twice as quickly."},
   {id: "necroticIndustry", name: "Necrotic Industry", cost: 2, description: "Permanently multiply bone collection and parts income by 1.5, including factory production and offline factory income. Multiplies with champion, Deep Realm and other income bonuses."}
 ]);
+const ABYSS_WORLDS = Object.freeze([
+  {id: "forge", name: "Ashen Forge", frontier: 3500, boss: "Cinder Colossus", color: 0xff8844,
+    description: "Zombie and golem health reduced to 70%. The Colossus heals itself for 5% maximum HP every eight game seconds."},
+  {id: "sea", name: "Starless Sea", frontier: 4000, boss: "Drowned Oracle", color: 0x66ccff,
+    description: "Energy regeneration halved and summon costs multiplied by 1.5. The Oracle drains 25% of current energy every eight game seconds."},
+  {id: "citadel", name: "Glass Citadel", frontier: 4500, boss: "Mirror Regent", color: 0xdd99ff,
+    description: "Zombie and golem damage reduced to 65%. The Regent heals all surviving defenders for 5% maximum HP every eight game seconds."}
+]);
+const ABYSS_BOONS = Object.freeze([
+  {id: "war", name: "War Banner", description: "Multiply zombie and golem health and damage by 1.35 for the rest of this expedition."},
+  {id: "spark", name: "Borrowed Sun", description: "Double energy regeneration and capacity for the rest of this expedition."},
+  {id: "spoils", name: "Ember Pact", description: "Multiply bone and parts income by 1.5 during this expedition and earn two extra Embers on final victory."}
+]);
+const ABYSS_RELICS = Object.freeze([
+  {id: "crown", world: "forge", name: "Crown of Ruin", description: "+20% zombie and golem health and damage per rank while equipped."},
+  {id: "engine", world: "sea", name: "Soul Engine", description: "+25% bone and parts income per rank while equipped, including offline factory production."},
+  {id: "lantern", world: "citadel", name: "Everlight Lantern", description: "+20% energy regeneration and capacity per rank while equipped."}
+]);
 const COMBAT_GROUPS = Object.freeze([
   ["zombies", "Zombies"], ["skeleton", "Skeletons"], ["golem1", "Earth Golems"], ["golem2", "Air Golems"],
   ["golem3", "Fire Golems"], ["golem4", "Water Golems"], ["harpies", "Harpies"], ["shepherd", "Soul Shepherd"],
@@ -82,7 +100,7 @@ function endgameCount(value, cap = 1e6) {
 function endgamePrestigeReward(level, fraction) {
   return Math.max(25, Math.round(level * (level + 1) / 2 * fraction));
 }
-const FORK_VERSION = "v1.10.0";
+const FORK_VERSION = "v1.11.0";
 const FORK_VERSION_DATE = "2026-12-02";
 console.log("[Incremancer Extended] " + FORK_VERSION + " (" + FORK_VERSION_DATE + ")");
 var Incremancer;
@@ -1508,7 +1526,9 @@ var Incremancer;
       if (this.level !== 5 || this.currentState !== this.states.levelCompleted) {
         this._trophyOfferTimerSet = false;
       }
-      this.spells.updateSpells(e), e *= this.gameSpeed, this.hidden && U(e, this.app), this.partFactory.update(e), this.autoRemoveCollectorsHarpies(), this.addEnergy(this.getEnergyRate() * e), this.currentState == this.states.playingLevel && (this.addBones(this.bonesRate * e), this.addBrains(this.brainsRate * e), this.upgrades.updateRunicSyphon(this.runicSyphon), this.lastSave + 3e4 < t && (this.saveData(), this.lastSave = t), this.lastPlayFabSave + 12e5 < t && this.saveToPlayFab(), this.getHumanCount() <= 0 && (this.endLevelTimer < 0 ? (this.isBossStage(this.level) && this.trophies.doesLevelHaveTrophy(this.level) && this.trophies.trophyAquired(this.level), this.prestigePointsEarned = this.prestigePointsForLevel(this.level), this.currentState = this.states.levelCompleted, this.levelResourcesAdded = !1, this.calculateEndLevelBones(), this.calculateEndLevelZombieCages(), this.persistentData.levelsCompleted.includes(this.level) || (this.addPrestigePoints(this.prestigePointsForLevel(this.level)), this.persistentData.levelsCompleted.push(this.level)), this.persistentData.levelUnlocked = this.level + 1, (!this.persistentData.allTimeHighestLevel || this.level > this.persistentData.allTimeHighestLevel) && (this.persistentData.allTimeHighestLevel = this.level, window.kongregate && window.kongregate.stats.submit("level", this.persistentData.allTimeHighestLevel)), this.finishDarkRealm(), this.finishChallenge()) : this.endLevelTimer -= e), this.upgrades.updateConstruction(e), this.upgrades.updateAutoUpgrades(), this.creatureFactory.update(e), this.updateNetLauncher(e), this.updateShepherd(e), this.updateDeathRite()), this.currentState == this.states.levelCompleted && (this.startTimer -= e);
+      this.spells.updateSpells(e), e *= this.gameSpeed, this.hidden && U(e, this.app), this.partFactory.update(e), this.autoRemoveCollectorsHarpies(), this.addEnergy(this.getEnergyRate() * e), this.currentState == this.states.playingLevel && (this.addBones(this.bonesRate * e), this.addBrains(this.brainsRate * e), this.upgrades.updateRunicSyphon(this.runicSyphon), this.lastSave + 3e4 < t && (this.saveData(), this.lastSave = t), this.lastPlayFabSave + 12e5 < t && this.saveToPlayFab(), this.getHumanCount() <= 0 && (this.endLevelTimer < 0 ? (this.isBossStage(this.level) && this.trophies.doesLevelHaveTrophy(this.level) && this.trophies.trophyAquired(this.level), this.prestigePointsEarned = this.prestigePointsForLevel(this.level), this.currentState = this.states.levelCompleted, this.levelResourcesAdded = !1, this.calculateEndLevelBones(), this.calculateEndLevelZombieCages(), this.persistentData.levelsCompleted.includes(this.level) || (this.addPrestigePoints(this.prestigePointsForLevel(this.level)), this.persistentData.levelsCompleted.push(this.level)), this.persistentData.levelUnlocked = this.level + 1, (!this.persistentData.allTimeHighestLevel || this.level > this.persistentData.allTimeHighestLevel) && (this.persistentData.allTimeHighestLevel = this.level, window.kongregate && window.kongregate.stats.submit("level", this.persistentData.allTimeHighestLevel)), this.finishDarkRealm(), this.finishChallenge(), this.finishAbyssStage()) : this.endLevelTimer -= e), this.upgrades.updateConstruction(e), this.upgrades.updateAutoUpgrades(), this.creatureFactory.update(e), this.updateNetLauncher(e), this.updateShepherd(e), this.updateDeathRite()), this.currentState == this.states.levelCompleted && (this.startTimer -= e);
+      if (this.currentState === this.states.playingLevel) this.updateAbyssBoss(e);
+      if (this.activeAbyss && this.currentState !== this.states.playingLevel) { this.updateStats(); return; }
       this.currentState == this.states.levelCompleted && this.startTimer < 0 && !(this.isMilestoneStage(this.level) && !this._milestoneHandled) && this.persistentData.autoStart && !this.bossRushMode && !this.trophyHuntMode && this.startLevel(this.level);
       this.currentState == this.states.levelCompleted && this.startTimer < 0 && !(this.isMilestoneStage(this.level) && !this._milestoneHandled) && this.bossRushMode && this.startLevel(Math.ceil((this.level + 1) / 50) * 50),
       this.currentState == this.states.levelCompleted && this.startTimer < 0 && !(this.isMilestoneStage(this.level) && !this._milestoneHandled) && this.trophyHuntMode && this.startLevel(this.level + 5 - this.level % 5),
@@ -1553,7 +1573,7 @@ var Incremancer;
       this.zombieCages > 0 && (this.zombiesInCages += this.zombieCount, this.zombiesInCages > this.zombieCages && (this.zombiesInCages = this.zombieCages))
     }
     autoRemoveCollectorsHarpies() {
-      if (this.activeChallenge?.rule === "energy") return;
+      if (this.activeChallenge?.rule === "energy" || this.activeAbyss?.id === "sea") return;
       if (this.getEnergyRate() < 0) {
         const e = this.getEnergyRate();
         this.persistentData.harpies > 0 && (this.persistentData.harpies -= Math.ceil(Math.abs(e)), this.persistentData.harpies < 0 && (this.persistentData.harpies = 0)), this.getEnergyRate() < 0 && this.persistentData.spiders > 0 && this.persistentData.spiders--, this.getEnergyRate() < 0 && this.persistentData.boneCollectors > 0 && this.persistentData.boneCollectors--
@@ -1848,6 +1868,179 @@ var Incremancer;
     runFrontier() {
       return Math.max(this.persistentData.levelUnlocked || 1, (this.persistentData.levelsCompleted || []).reduce((best, level) => Math.max(best, endgameCount(level)), 0) + 1);
     }
+    get abyssWorlds() { return ABYSS_WORLDS; }
+    get abyssBoons() { return ABYSS_BOONS; }
+    get abyssRelics() { return ABYSS_RELICS; }
+    abyssTier(id) { return endgameCount(this.persistentData.abyssClears?.[id], 5); }
+    abyssLevel(id) {
+      const world = ABYSS_WORLDS.find(entry => entry.id === id);
+      return world ? world.frontier + 500 * this.abyssTier(id) : Infinity;
+    }
+    get activeAbyss() {
+      const run = this.persistentData.abyssRun;
+      if (!run || run.level !== this.level || !Number.isInteger(run.tier) || run.tier < 0 || run.tier >= 5 ||
+          !Number.isInteger(run.stage) || run.stage < 0 || run.stage > 2 || !Array.isArray(run.boons) ||
+          run.boons.length !== run.stage || !run.boons.every(id => ABYSS_BOONS.some(boon => boon.id === id))) return null;
+      const victory = run.phase === "victory" && run.stage === 2 && this.abyssTier(run.id) === run.tier + 1;
+      const ongoing = ["battle", "choice"].includes(run.phase) && this.abyssTier(run.id) === run.tier &&
+        (run.phase !== "choice" || run.stage < 2);
+      const world = ABYSS_WORLDS.find(world => world.id === run.id);
+      return world && Number.isInteger(run.level) && run.level >= world.frontier + 500 * run.tier && (victory || ongoing) ? world : null;
+    }
+    restoreAbyssRun() {
+      const run = this.persistentData.abyssRun;
+      if (!run) return;
+      const previous = this.level;
+      this.level = run.level;
+      if (!this.activeAbyss || this.persistentData.challengeRun || this.persistentData.realmTrial) {
+        this.level = previous;
+        delete this.persistentData.abyssRun;
+      }
+    }
+    abyssReward(id) {
+      const run = this.activeAbyss && this.persistentData.abyssRun.id === id ? this.persistentData.abyssRun : null;
+      const tier = run ? run.tier : this.abyssTier(id);
+      const level = run ? run.level : Math.max(this.runFrontier(), this.abyssLevel(id));
+      if (!ABYSS_WORLDS.some(world => world.id === id) || tier >= 5) return {embers: 0, shards: 0, points: 0};
+      return {embers: 8 + 4 * tier + 2 * (run?.boons.filter(boon => boon === "spoils").length || 0),
+        shards: 3 + 2 * tier, points: endgamePrestigeReward(level, .5 * (1 + .25 * tier))};
+    }
+    canEnterAbyss(id) {
+      return ABYSS_WORLDS.some(world => world.id === id) && this.abyssTier(id) < 5 &&
+        !this.persistentData.abyssRun && !this.persistentData.challengeRun && !this.persistentData.realmTrial &&
+        this.currentState === this.states.playingLevel && this.level === this.runFrontier() && this.level >= this.abyssLevel(id);
+    }
+    enterAbyss(id) {
+      if (!this.canEnterAbyss(id)) return false;
+      this.persistentData.abyssRun = {id, level: this.level, tier: this.abyssTier(id), stage: 0, boons: [], phase: "battle"};
+      this.trophyHuntMode = this.bossRushMode = false;
+      this.startLevel(this.level);
+      this.saveData();
+      return true;
+    }
+    finishAbyssStage() {
+      if (!this.activeAbyss || this.persistentData.abyssRun.phase !== "battle" || this.currentState !== this.states.levelCompleted) return false;
+      const run = this.persistentData.abyssRun;
+      if (run.stage < 2) run.phase = "choice";
+      else {
+        if (!this.abyssBoss?.flags.dead || !(this.abyssBoss.health <= 0)) {
+          this.currentState = this.states.failed;
+          this.saveData();
+          return false;
+        }
+        const reward = this.abyssReward(run.id);
+        this.persistentData.abyssClears = {...this.persistentData.abyssClears, [run.id]: run.tier + 1};
+        this.persistentData.abyssEmbers = endgameCount(this.persistentData.abyssEmbers) + reward.embers;
+        this.persistentData.prestigePointsToSpend = (this.persistentData.prestigePointsToSpend || 0) + reward.points;
+        run.phase = "victory";
+        this.sendMessage("Abyss conquered! +" + reward.embers + " Embers, +" + reward.shards + " Legacy Shards and +" + reward.points + " prestige points.", "chat-levelup");
+      }
+      this.saveData();
+      return true;
+    }
+    chooseAbyssBoon(id) {
+      if (!this.activeAbyss || this.persistentData.abyssRun.phase !== "choice" || !ABYSS_BOONS.some(boon => boon.id === id)) return false;
+      const run = this.persistentData.abyssRun;
+      run.boons.push(id); run.stage++; run.phase = "battle";
+      this.startLevel(this.level);
+      this.saveData();
+      return true;
+    }
+    retryAbyss() {
+      if (!this.activeAbyss || this.persistentData.abyssRun.phase !== "battle" || this.currentState !== this.states.failed) return false;
+      this.startLevel(this.level); this.saveData(); return true;
+    }
+    leaveAbyss() {
+      if (!this.persistentData.abyssRun) return false;
+      const won = this.activeAbyss && this.persistentData.abyssRun.phase === "victory";
+      delete this.persistentData.abyssRun;
+      this.startLevel(won ? Math.max(this.level + 1, this.persistentData.levelUnlocked || 1) : this.level);
+      this.saveData(); return true;
+    }
+    abyssEnemyPower() {
+      if (!this.activeAbyss) return 1;
+      const run = this.persistentData.abyssRun;
+      return (1.5 + .75 * run.stage) * (1 + .3 * run.tier);
+    }
+    resetAbyssBoss() {
+      if (this.abyssBoss) this.abyssBoss.tint = this.abyssBossBaseTint;
+      if (this.abyssBossLabel) { this.abyssBossLabel.destroy(); this.abyssBossLabel = null; }
+      this.abyssBoss = null;
+      this.abyssPulse = 8;
+    }
+    setupAbyssBoss() {
+      const world = this.activeAbyss;
+      if (!world || this.persistentData.abyssRun.stage !== 2 || this.persistentData.abyssRun.phase !== "battle") return;
+      const candidates = [...this.humans.humans, ...this.humans.police.police, ...this.humans.army.armymen, ...this.humans.tanks.tanks];
+      // Sovereigns must fight: VIPs can escape and cannot serve as expedition bosses.
+      const boss = candidates.find(unit => !unit.flags.vip && !unit.flags.doctor && !unit.flags.dead && unit.visible);
+      if (!boss) return;
+      this.abyssBoss = boss;
+      this.abyssBossBaseTint = boss.tint;
+      boss.tint = world.color;
+      boss.maxHealth *= 8 + 2 * this.persistentData.abyssRun.tier;
+      boss.health = boss.maxHealth;
+      if (boss.addChild) {
+        this.abyssBossLabel = new fe(world.boss, {fontFamily: "sans-serif", fontSize: 18, fill: world.color, stroke: "#000", strokeThickness: 3});
+        this.abyssBossLabel.anchor.set(.5, 1);
+        this.abyssBossLabel.scale.set(.5);
+        this.abyssBossLabel.y = -70;
+        boss.addChild(this.abyssBossLabel);
+      }
+    }
+    updateAbyssBoss(dt) {
+      const world = this.activeAbyss, boss = this.abyssBoss;
+      if (!world || !boss || boss.flags.dead || this.persistentData.abyssRun.phase !== "battle") return;
+      this.abyssPulse -= dt;
+      if (this.abyssPulse > 0) return;
+      const pulses = Math.min(100, 1 + Math.floor(-this.abyssPulse / 8));
+      this.abyssPulse = 8;
+      if (world.id === "sea") this.energy *= Math.pow(.75, pulses);
+      else {
+        const targets = world.id === "forge" ? [boss] : this.humans.aliveHumans;
+        for (const unit of targets) if (!unit.flags.dead) unit.health = Math.min(unit.maxHealth, unit.health + unit.maxHealth * .05 * pulses);
+      }
+    }
+    relicRank(id) { return endgameCount(this.persistentData.abyssRelics?.[id], 5); }
+    relicCost(id) { return 8 + 4 * this.relicRank(id); }
+    canUpgradeRelic(id) {
+      const relic = ABYSS_RELICS.find(entry => entry.id === id);
+      return Boolean(relic && !this.persistentData.abyssRun && this.abyssTier(relic.world) > 0 && this.relicRank(id) < 5 &&
+        endgameCount(this.persistentData.abyssEmbers) >= this.relicCost(id));
+    }
+    upgradeRelic(id) {
+      if (!this.canUpgradeRelic(id)) return false;
+      this.persistentData.abyssEmbers -= this.relicCost(id);
+      this.persistentData.abyssRelics = {...this.persistentData.abyssRelics, [id]: this.relicRank(id) + 1};
+      if (!this.persistentData.abyssRelic) this.persistentData.abyssRelic = id;
+      this.upgrades.applyUpgrades(); this.saveData(); return true;
+    }
+    equipRelic(id) {
+      if (this.persistentData.abyssRun || !ABYSS_RELICS.some(relic => relic.id === id) || !this.relicRank(id)) return false;
+      this.persistentData.abyssRelic = id;
+      this.upgrades.applyUpgrades(); this.saveData(); return true;
+    }
+    applyAbyssBonuses() {
+      const relic = this.persistentData.abyssRelic, rank = this.relicRank(relic);
+      let combat = relic === "crown" ? 1 + .2 * rank : 1;
+      let income = relic === "engine" ? 1 + .25 * rank : 1;
+      let energy = relic === "lantern" ? 1 + .2 * rank : 1;
+      const world = this.activeAbyss;
+      if (world) {
+        for (const boon of this.persistentData.abyssRun.boons) {
+          if (boon === "war") combat *= 1.35;
+          if (boon === "spark") energy *= 2;
+          if (boon === "spoils") income *= 1.5;
+        }
+        if (world.id === "forge") { this.zombieHealthPCMod *= .7; this.golemHealthPCMod *= .7; }
+        if (world.id === "sea") { this.energyRate *= .5; this.zombieCost *= 1.5; }
+        if (world.id === "citadel") { this.zombieDamagePCMod *= .65; this.golemDamagePCMod *= .65; }
+      }
+      this.zombieHealthPCMod *= combat; this.golemHealthPCMod *= combat;
+      this.zombieDamagePCMod *= combat; this.golemDamagePCMod *= combat;
+      this.bonesPCMod *= income; this.partsPCMod *= income;
+      this.energyRate *= energy; this.energyMax *= energy;
+    }
     challengeTier(id) {
       return endgameCount(this.persistentData.challengeClears?.[id], 5);
     }
@@ -1871,7 +2064,7 @@ var Incremancer;
     }
     canEnterChallenge(id) {
       return ENDGAME_CHALLENGES.some(entry => entry.id === id) && this.challengeTier(id) < 5 &&
-        !this.persistentData.challengeRun && !this.persistentData.realmTrial &&
+        !this.persistentData.challengeRun && !this.persistentData.realmTrial && !this.persistentData.abyssRun &&
         this.currentState === this.states.playingLevel && this.level === this.runFrontier() && this.level >= this.challengeLevel(id);
     }
     enterChallenge(id) {
@@ -1915,7 +2108,8 @@ var Incremancer;
         const tiers = this.challengeTier(challenge.id);
         return sum + tiers * (tiers + 2);
       }, 0);
-      const earned = challenges + endgameCount(this.persistentData.deepRealmClears) + endgameCount(this.persistentData.legacyPrestigeRecord);
+      const abyss = ABYSS_WORLDS.reduce((sum, world) => { const tiers = this.abyssTier(world.id); return sum + tiers * (tiers + 2); }, 0);
+      const earned = challenges + abyss + endgameCount(this.persistentData.deepRealmClears) + endgameCount(this.persistentData.legacyPrestigeRecord);
       return Math.max(0, earned - endgameCount(this.persistentData.legacySpent));
     }
     prestigeLegacyRecord() {
@@ -1951,6 +2145,7 @@ var Incremancer;
       return true;
     }
     applyEndgameBonuses() {
+      this.applyAbyssBonuses();
       const rift = 1 + this.deepRealmBonus() / 100;
       const combat = rift * (1 + .05 * this.challengeTiers());
       this.zombieHealthPCMod *= combat;
@@ -2000,7 +2195,7 @@ var Incremancer;
     }
     enterDarkRealm() {
       const data = this.persistentData;
-      if (data.realmTrial || data.challengeRun || this.level !== this.runFrontier() || this.level < this.nextRealmLevel) return;
+      if (data.realmTrial || data.challengeRun || data.abyssRun || this.level !== this.runFrontier() || this.level < this.nextRealmLevel) return;
       data.realmTrial = this.level;
       data.realmRule = this.nextRealmRule;
       this.trophyHuntMode = this.bossRushMode = false;
@@ -2031,12 +2226,19 @@ var Incremancer;
     setupLevel() {
       this.resetMilestonePrompt();
       this.resetDamageMeter();
+      this.resetAbyssBoss();
+      if (!this.activeAbyss) delete this.persistentData.abyssRun;
       if (this.persistentData.challengeRun?.level !== this.level) delete this.persistentData.challengeRun;
       if (this.persistentData.realmTrial !== this.level) delete this.persistentData.realmTrial;
       this.endLevelTimer = this.endLevelDelay, N(), this.particles.initialize(), this.humans.populate(), this.zombies.populate(), this.graveyard.initialize(), setTimeout(Z, 10), this.upgrades.applyUpgrades(), this.upgrades.updateRuneEffects(), this.partFactory.applyGenerators(), this.creatures.populate(), this.skeleton.populate(), function(){const spells = new SpellSystem; spells.spells.forEach(s => { if (s.active) { s.end(); spells.applySpellBuffEnd(s, this); s.start(); spells.applySpellBuffStart(s, this); } })}.call(this), this.addStartLevelResources(), this.populateStats(), SpiderCollector.instance && (SpiderCollector.instance.spiderTotalBones = 0, SpiderCollector.instance.spiderTotalParts = 0), this.chatLog.forEach(function(m) { m.count = 1 })
       this.riteSouls = this.constructions.funeraryUrn && this.riteCapacity ? 5 : 0;
       this.resetShepherd();
       this.restoreAscensionAutomation();
+      this.setupAbyssBoss();
+      if (this.activeAbyss) {
+        this.currentState = this.persistentData.abyssRun.phase === "battle" ? this.states.playingLevel : this.states.levelCompleted;
+        if (this.persistentData.abyssRun.phase !== "battle") this.startTimer = 0;
+      }
     }
     populateStats() {
       this.stats = {
@@ -2183,6 +2385,7 @@ var Incremancer;
     }
     prestige() {
       if (this.persistentData.prestigePointsEarned > 0) {
+        delete this.persistentData.abyssRun;
         this.captureAscensionAutomation();
         this.recordLegacyPrestige();
         this.persistentData.levelUnlocked = 1, this.persistentData.autoUpgrades = [], this.persistentData.blood = 0, this.persistentData.brains = 0, this.persistentData.bones = 0, this.persistentData.parts = 0, this.persistentData.generators = [], this.persistentData.bonesTotal = 0, this.persistentData.upgrades = this.persistentData.upgrades.filter(e => e.costType == this.upgrades.costs.prestigePoints || this.keepsChampionResearch() && [124, 125, 126].includes(e.id)), this.persistentData.constructions = [], this.persistentData.boneCollectors = 0, this.persistentData.currentConstruction = !1, this.persistentData.harpies = 0, this.persistentData.spiders = 0, this.persistentData.graveyardZombies = 1, this.persistentData.prestigePointsToSpend += this.persistentData.prestigePointsEarned, this.persistentData.prestigePointsEarned = 0, this.persistentData.runes = { life: { blood: 0, brains: 0, bones: 0 }, death: { blood: 0, brains: 0, bones: 0 } }, this.persistentData.vipEscaped = [], this.persistentData.creatureLevels = [], this.persistentData.creatureAutobuild = [], this.persistentData.savedCreatures = [], this.persistentData.levelsCompleted = [], this.persistentData.runeshatter = 0, this.persistentData.activeSpellBuffs = [], this.zombiesInCages = 0, this.autoconstruction = !1, this.levelResourcesAdded = !1, this.gigazombies = !1, this.runeEffects = {
@@ -2197,6 +2400,7 @@ var Incremancer;
     }
     ascend() {
       if (!this.canAscend()) return false;
+      delete this.persistentData.abyssRun;
       this.captureAscensionAutomation();
       this.persistentData.ascensionLevel = (this.persistentData.ascensionLevel || 0) + 1;
       this.persistentData.levelUnlocked = 1, this.persistentData.autoUpgrades = [], this.persistentData.blood = 0, this.persistentData.brains = 0, this.persistentData.bones = 0, this.persistentData.parts = 0, this.persistentData.generators = [], this.persistentData.bonesTotal = 0, this.persistentData.upgrades = this.persistentData.upgrades.filter(e => this.keepsChampionResearch(true) && [124, 125, 126].includes(e.id)), this.persistentData.constructions = [], this.persistentData.boneCollectors = 0, this.persistentData.currentConstruction = !1, this.persistentData.harpies = 0, this.persistentData.spiders = 0, this.persistentData.graveyardZombies = 1, this.persistentData.prestigePointsToSpend = 0, this.persistentData.prestigePointsEarned = 0, this.persistentData.runes = { life: { blood: 0, brains: 0, bones: 0 }, death: { blood: 0, brains: 0, bones: 0 } }, this.persistentData.vipEscaped = [], this.persistentData.creatureLevels = [], this.persistentData.creatureAutobuild = [], this.persistentData.savedCreatures = [], this.persistentData.levelsCompleted = [], this.persistentData.runeshatter = 0, this.persistentData.activeSpellBuffs = [], this.persistentData.trophies = [], this.persistentData.rememberedMinions = null, this.zombiesInCages = 0, this.autoconstruction = !1, this.levelResourcesAdded = !1, this.gigazombies = !1, this.runeEffects = {
@@ -2298,6 +2502,7 @@ var Incremancer;
     updatePersistentData() {
       this.migrateGearAutosell();
       this.ensureAscensionChampion();
+      this.restoreAbyssRun();
       this.persistentData.constructions || (this.persistentData.constructions = []), this.persistentData.generators || (this.persistentData.generators = []), this.persistentData.parts || (this.persistentData.parts = 0), this.persistentData.creatureLevels || (this.persistentData.creatureLevels = []), this.persistentData.creatureAutobuild || (this.persistentData.creatureAutobuild = []), this.persistentData.savedCreatures || (this.persistentData.savedCreatures = []), this.persistentData.levelsCompleted || (this.persistentData.levelsCompleted = []), this.persistentData.saveCreated || (this.persistentData.saveCreated = Date.now()), void 0 === this.persistentData.particles && (this.persistentData.particles = !0), this.persistentData.runeshatter || (this.persistentData.runeshatter = 0), this.creatureFactory.updateAutoBuild();
       this.restoreAscensionAutomation();
     }
@@ -2342,7 +2547,7 @@ var Incremancer;
           i = GameModel.getInstance();
         s.onload = function(e) {
           const t = JSON.parse(LZString.decompressFromEncodedURIComponent(e.target.result));
-          t.dateOfSave ? (t.skeleton && (i.skeleton.persistent = t.skeleton, delete t.skeleton, !('gearSetEquipped' in i.skeleton.persistent) && (i.skeleton.persistent.gearSetEquipped = -1), !('gearSets' in i.skeleton.persistent) && (i.skeleton.persistent.gearSets = [])), t.skeletonTalents ? (i.skeleton.talents = t.skeletonTalents, delete t.skeletonTalents) : i.skeleton.talents = [], i.persistentData = t, i.migrateSave(), i.updatePersistentData(), i.saveData(), i.level = i.persistentData.levelUnlocked, i.creatureFactory.spawnedSavedCreatures = !1, i.setupLevel()) : alert("Error loading save game")
+          t.dateOfSave ? (t.skeleton && (i.skeleton.persistent = t.skeleton, delete t.skeleton, !('gearSetEquipped' in i.skeleton.persistent) && (i.skeleton.persistent.gearSetEquipped = -1), !('gearSets' in i.skeleton.persistent) && (i.skeleton.persistent.gearSets = [])), t.skeletonTalents ? (i.skeleton.talents = t.skeletonTalents, delete t.skeletonTalents) : i.skeleton.talents = [], i.persistentData = t, i.migrateSave(), i.updatePersistentData(), i.saveData(), i.level = i.activeAbyss ? i.level : i.persistentData.levelUnlocked, i.creatureFactory.spawnedSavedCreatures = !1, i.setupLevel()) : alert("Error loading save game")
         }, s.readAsText(t)
       }
     }
@@ -3876,7 +4081,7 @@ var Incremancer;
       return this.gameModel.level < 10 ? 0 : .02 * Math.min(this.gameModel.level - 10, 40)
     }
     getMaxHealth(e) {
-      return e < 7 ? 10 * (e + 4) :
+      const health = e < 7 ? 10 * (e + 4) :
         e < 12 ? 20 * (e - 1) :
         e < 16 ? 25 * (e - 3) :
         e < 29 ? 50 * (e - 9) :
@@ -3887,7 +4092,8 @@ var Incremancer;
         e < 999 ? 85e5 * Math.pow(EXTENDED_BALANCE.enemy.growth499, e - 499) :
         e < 1499 ? 85e5 * Math.pow(EXTENDED_BALANCE.enemy.growth499, 499) * Math.pow(EXTENDED_BALANCE.enemy.growth999, e - 998) :
         e > 2299 ? 85e5 * Math.pow(EXTENDED_BALANCE.enemy.growth499, 499) * Math.pow(EXTENDED_BALANCE.enemy.growth999, 500) * Math.pow(EXTENDED_BALANCE.enemy.growth1499, 801) * Math.pow(EXTENDED_BALANCE.enemy.growth2300, e - 2299) :
-        85e5 * Math.pow(EXTENDED_BALANCE.enemy.growth499, 499) * Math.pow(EXTENDED_BALANCE.enemy.growth999, 500) * Math.pow(EXTENDED_BALANCE.enemy.growth1499, e - 1498)
+        85e5 * Math.pow(EXTENDED_BALANCE.enemy.growth499, 499) * Math.pow(EXTENDED_BALANCE.enemy.growth999, 500) * Math.pow(EXTENDED_BALANCE.enemy.growth1499, e - 1498);
+      return health * (this?.gameModel?.abyssEnemyPower?.() || 1);
     }
     getAttackDamage() {
       1 != this.gameModel.level ? 2 != this.gameModel.level ? 3 != this.gameModel.level ? this.attackDamage = Math.round(this.getMaxHealth(this.gameModel.level) / 10) : this.attackDamage = 5 : this.attackDamage = 4 : this.attackDamage = 2
@@ -7300,8 +7506,8 @@ var Incremancer;
       c.confirmMessage = (fromMilestone ? "MILESTONE — Level " + c.model.level : "ASCENSION AVAILABLE") +
         "\n\nAscend: full reset with " + Math.pow(2, nextAsc) + "x tick speed, " + Math.pow(2, nextAsc) +
         "x stats and " + (Math.pow(.5, nextAsc) * 100) + "% upgrade costs.\n" +
-        "This resets your run, prestige upgrades, champion level and equipment. Necropolis buildings and champion mastery remain.\n\n" +
-        "Earn 1 Ascension Point for permanent automation in the Ascension Shop.\n\n" +
+        "This resets your run, prestige upgrades and champion level; purchased preservation upgrades apply. Permanent unlocks, relics and champion mastery remain.\n\n" +
+        "Earn 1 Ascension Point for permanent upgrades in the Ascension Shop.\n\n" +
         "You can postpone Ascension and return to it in the Prestige menu during this run.";
       const close = function() {
         c.model._milestonePending = false;
@@ -7321,10 +7527,14 @@ var Incremancer;
       };
       c.confirmLabel = fromMilestone ? "Resume" : "Cancel";
       c.confirmLabel2 = "Ascend";
-    }, e.$watch(function() { return Boolean(c.model._milestonePending && !c.confirmCallback); }, function(pending) {
+    }, e.$watch(function() {
+      return c.model.activeAbyss ? c.model.persistentData.abyssRun.phase : null;
+    }, function(phase) {
+      if (phase === "choice" || phase === "victory") c.openSidePanel("abyss");
+    }), e.$watch(function() { return Boolean(c.model._milestonePending && !c.confirmCallback); }, function(pending) {
       if (pending) c.showAscensionPrompt(true);
     }), c.closeSidePanels = function() {
-      c.currentShopFilter = "blood", c.currentConstructionFilter = "available", c.graveyardTab = "minions", c.factoryTab = "parts", c.sidePanels.options = !1, c.sidePanels.graveyard = !1, c.sidePanels.runesmith = !1, c.sidePanels.prestige = !1, c.sidePanels.construction = !1, c.sidePanels.shop = !1, c.sidePanels.open = !1, c.sidePanels.factory = !1, c.sidePanels.spiders = !1, c.sidePanels.challenges = !1, c.sidePanels.ascension = !1, c.spidersTab = "strapping", c.levelSelect.shown = !1
+      c.currentShopFilter = "blood", c.currentConstructionFilter = "available", c.graveyardTab = "minions", c.factoryTab = "parts", c.sidePanels.options = !1, c.sidePanels.graveyard = !1, c.sidePanels.runesmith = !1, c.sidePanels.prestige = !1, c.sidePanels.construction = !1, c.sidePanels.shop = !1, c.sidePanels.open = !1, c.sidePanels.factory = !1, c.sidePanels.spiders = !1, c.sidePanels.challenges = !1, c.sidePanels.abyss = !1, c.sidePanels.ascension = !1, c.spidersTab = "strapping", c.levelSelect.shown = !1
     }, c.openSidePanel = function(e) {
       switch (c.closeSidePanels(), e) {
         case "shop":
@@ -7350,6 +7560,9 @@ var Incremancer;
           break;
         case "challenges":
           c.sidePanels.challenges = !0;
+          break;
+        case "abyss":
+          c.sidePanels.abyss = !0;
           break;
         case "options":
           c.sidePanels.options = !0, c.model.downloadSaveGame();
@@ -8378,6 +8591,8 @@ var Incremancer;
     }
   })).directive("ascensionMenu", (function() { return {
     templateUrl: "./templates/ascensionmenu.html?v=" + FORK_VERSION
+  }; })).directive("abyssMenu", (function() { return {
+    templateUrl: "./templates/abyssmenu.html?v=" + FORK_VERSION
   }; })).directive("challengesMenu", (function() { return {
     templateUrl: "./templates/challengesmenu.html?v=" + FORK_VERSION
   }; })).directive("factoryMenu", (function() {

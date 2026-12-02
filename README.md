@@ -32,6 +32,9 @@ Your frontier is the highest level available in the current run. The Necropolis 
 | 2,500+ | **Deep Realms** grant permanent percentage bonuses to combat, production and energy, plus Legacy Shards. **Hollow Legion** opens the challenge ladder. **Prestige → Legacy** offers permanent changes to champions, memories and prestige resets. |
 | 2,750+ | **Fading Sun** challenges your energy economy. Each challenge has five tiers, with requirements rising by 500 levels per tier. Deep Realm requirements rise by 250 per clear. |
 | 3,000+ | **Iron Dominion** challenges your army's damage. Challenge tiers award large prestige payouts, shards and permanent combat power. |
+| 3,500+ | Enter **Ashen Forge**, a three-battle Abyss Expedition with route boons, a regenerating sovereign and the **Crown of Ruin** relic. |
+| 4,000+ | Explore **Starless Sea** under energy restrictions. Defeat its energy-draining sovereign to unlock **Soul Engine**. |
+| 4,500–6,500 | **Glass Citadel** and its healing sovereign unlock **Everlight Lantern**. All three Abyss worlds have five tiers, each requiring 500 more frontier levels. |
 
 Necropolis buildings survive prestige and ascension. You can switch freely between unlocked archive memories, with one active at a time.
 
@@ -67,6 +70,34 @@ previous Deep Realm clears a trial pays **156,313 prestige points**, rather than
 25. Each Deep Realm clear grants 10% additive combat, bone/parts income and energy
 capacity bonuses, capped at 20 power ranks; Rift Heart doubles the coefficient.
 See the [endgame balance notes](docs/endgame-progression.md) for formulas.
+
+## Abyss Expeditions and relics
+
+Open **Abyss** (preview from frontier 3000) and enter a world from its required
+current-run frontier battle. An expedition restarts that level for three battles.
+Choose a temporary boon after each of the first two victories: **War Banner**
+for combat power, **Borrowed Sun** for energy, or **Ember Pact** for production
+and extra final Embers. Repeated choices stack. The final battle has a sovereign
+with extra HP and a world-specific ability.
+
+Each world's five tiers award **Abyss Embers**, **Legacy Shards** and substantial
+prestige points once per tier. A first-tier Ashen Forge victory at level 3500
+pays **3,063,375 prestige points**, 3 Legacy Shards and 8 Embers before Ember
+Pacts. Partial routes do not pay these expedition rewards.
+
+The first victory in each world unlocks a relic. Spend Embers on up to five
+permanent ranks, and equip one relic at a time outside expeditions:
+
+- **Crown of Ruin:** +20% zombie/golem health and damage per rank.
+- **Soul Engine:** +25% bone and parts income per rank, including offline factory production.
+- **Everlight Lantern:** +20% energy regeneration and capacity per rank.
+
+Embers, relics and cleared tiers survive prestige and Ascension. Auto Start
+waits for boon choices, explicit failed-battle retries and the final victory
+screen. Reload/import preserves the route and restarts its current battle;
+choice and victory phases remain paused. Leaving the level or resetting
+abandons the attempt. Relics cannot be changed or upgraded during a route.
+See the [endgame balance notes](docs/endgame-progression.md).
 
 ## Unit stats and damage
 
@@ -155,6 +186,7 @@ Open `http://localhost:8000`. The shipped bundle runs directly in the browser.
 | `python3 tests/combat_automation_browser.py` | Live damage attribution, stats layout, Ascension Shop and permanent automation |
 | `python3 tests/gear_autosell_browser.py` | Rarity filters, old-save migration, equipped protection, salvage XP and reset persistence |
 | `python3 tests/ascension_shop_browser.py` | New Ascension purchases, retained gear/research, high-speed construction, income and reload |
+| `python3 tests/abyss_browser.py` | Three complete expedition routes, sovereign abilities, relics, save import, retries and reset persistence |
 
 The browser test requires Python Playwright and Chromium. CI uses Node.js 22 for the regression suite. Balance assumptions and formulas are recorded in the [balance audit](docs/balance-audit.md).
 Set `PLAYWRIGHT_CHANNEL=msedge` to run browser checks with an installed Microsoft Edge instead of Playwright Chromium.

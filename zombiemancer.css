@@ -1507,7 +1507,7 @@ div.level-select > label {
   float: none;
   color: #ffbf26;
 }
-.challenges-panel p, .legacy-shop p, .deferred-ascension p {
+.challenges-panel p, .abyss-panel p, .legacy-shop p, .deferred-ascension p {
   line-height: 1.4;
 }
 .endgame-scroll {
@@ -1519,7 +1519,7 @@ div.level-select > label {
 .challenges-panel > .shop-title, .prestige-panel > .shop-title {
   flex-shrink: 0;
 }
-.ascension-panel > .shop-title {
+.ascension-panel > .shop-title, .abyss-panel > .shop-title {
   flex-shrink: 0;
 }
 .creature-stat-grid {

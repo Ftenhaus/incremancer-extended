@@ -6,7 +6,7 @@
     <p>Seals earned: {{zm.model.persistentData.realmSeals || 0}}. Frontier trial: {{zm.model.realmDescription}}. Reward at your current frontier: one seal and <strong>{{zm.model.realmReward(zm.model.runFrontier())|whole}} prestige points</strong>.</p>
     <p ng-if="zm.model.persistentData.realmSeals >= 3">Deep Realms completed: {{zm.model.persistentData.deepRealmClears || 0}}. Permanent bonus: <strong>+{{zm.model.deepRealmBonus()}}% combat health/damage, bones, parts and energy capacity</strong>. Each clear also earns one Legacy Shard. The first clear still grants +10 base energy capacity.</p>
     <p ng-if="zm.model.persistentData.realmTrial">Trial active on level {{zm.model.persistentData.realmTrial}}.</p>
-    <button ng-disabled="zm.model.persistentData.realmTrial || zm.model.persistentData.challengeRun || zm.model.level != zm.model.runFrontier() || zm.model.level < zm.model.nextRealmLevel" ng-click="zm.model.enterDarkRealm(); zm.levelSelect.shown = false">Enter trial at frontier level {{zm.model.nextRealmLevel}} or higher</button>
+    <button ng-disabled="zm.model.persistentData.realmTrial || zm.model.persistentData.challengeRun || zm.model.persistentData.abyssRun || zm.model.level != zm.model.runFrontier() || zm.model.level < zm.model.nextRealmLevel" ng-click="zm.model.enterDarkRealm(); zm.levelSelect.shown = false">Enter trial at frontier level {{zm.model.nextRealmLevel}} or higher</button>
   </section>
   <section ng-if="zm.model.persistentData.realmSeals">
     <h3>Soul Archive</h3>
